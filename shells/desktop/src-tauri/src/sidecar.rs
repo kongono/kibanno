@@ -1,10 +1,26 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use kibanno_protocol::{SidecarConfig, SidecarMode};
+
+/// Strip Windows `\\?\` extended-length verbatim path prefixes so `php.exe` and `frankenphp`
+/// always receive standard Win32 paths.
+fn clean_native_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = path.to_string_lossy();
+        if let Some(stripped) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{stripped}"));
+        }
+        if let Some(stripped) = s.strip_prefix(r"\\?\") {
+            return PathBuf::from(stripped);
+        }
+    }
+    path.to_path_buf()
+}
 
 /// Local-first Desktop sidecar supervisor (FrankenPHP or PHP built-in server).
 ///
@@ -26,7 +42,8 @@ impl LocalSidecar {
             cfg.port
         };
 
-        let docroot = base_dir.join(&cfg.docroot);
+        let clean_base = clean_native_path(base_dir);
+        let docroot = clean_native_path(&clean_base.join(&cfg.docroot));
         if !docroot.is_dir() {
             return Err(format!(
                 "sidecar docroot '{}' does not exist",
@@ -48,7 +65,7 @@ impl LocalSidecar {
                 let mut c = Command::new(bin);
                 c.arg("-S").arg(&listen_addr).arg("-t").arg(&docroot);
                 if let Some(router) = &cfg.router_script {
-                    let router_path = base_dir.join(router);
+                    let router_path = clean_native_path(&clean_base.join(router));
                     if !router_path.is_file() {
                         return Err(format!(
                             "sidecar router_script '{}' does not exist",
@@ -61,7 +78,7 @@ impl LocalSidecar {
             }
         };
 
-        cmd.current_dir(base_dir)
+        cmd.current_dir(&clean_base)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -125,12 +142,16 @@ impl LocalSidecar {
                     "GET {health_path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"
                 );
                 if stream.write_all(req.as_bytes()).is_ok() {
-                    let mut buf = [0u8; 64];
+                    let mut buf = [0u8; 1024];
                     if let Ok(n) = stream.read(&mut buf)
                         && n > 12
                     {
                         let head = String::from_utf8_lossy(&buf[..n]);
-                        if head.starts_with("HTTP/1.1 200") || head.starts_with("HTTP/1.0 200") {
+                        let is_200 =
+                            head.starts_with("HTTP/1.1 200") || head.starts_with("HTTP/1.0 200");
+                        let has_php_fatal =
+                            head.contains("Fatal error:") || head.contains("Parse error:");
+                        if is_200 && !has_php_fatal {
                             return Ok(());
                         }
                     }

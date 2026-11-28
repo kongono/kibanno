@@ -463,8 +463,7 @@ pub fn cmd_dev(
     target: BuildTarget,
     shell_dir: Option<&Path>,
 ) -> Result<ExitCode, String> {
-    let abs_manifest = std::fs::canonicalize(manifest_path)
-        .map_err(|e| format!("unable to locate '{}': {e}", manifest_path.display()))?;
+    let abs_manifest = canonicalize_clean(manifest_path)?;
     let manifest = load_manifest(&abs_manifest)?;
 
     match target {
@@ -509,8 +508,7 @@ pub fn cmd_build(
     target: BuildTarget,
     shell_dir: Option<&Path>,
 ) -> Result<ExitCode, String> {
-    let abs_manifest = std::fs::canonicalize(manifest_path)
-        .map_err(|e| format!("unable to locate '{}': {e}", manifest_path.display()))?;
+    let abs_manifest = canonicalize_clean(manifest_path)?;
     let manifest = load_manifest(&abs_manifest)?;
     let base_dir = abs_manifest.parent().unwrap_or_else(|| Path::new("."));
     let _ = AssetVault::load_from_dir(&manifest.vault, base_dir)
@@ -556,6 +554,24 @@ fn load_manifest(path: &Path) -> Result<KibannoManifest, String> {
     let raw = std::fs::read_to_string(path)
         .map_err(|e| format!("unable to read '{}': {e}", path.display()))?;
     KibannoManifest::from_json_str(&raw).map_err(|e| e.to_string())
+}
+
+/// Canonicalize a path and strip Windows `\\?\` verbatim prefixes so external runtimes
+/// (such as `php.exe`, `frankenphp`, and Gradle) always receive clean native paths.
+fn canonicalize_clean(path: &Path) -> Result<PathBuf, String> {
+    let canon = std::fs::canonicalize(path)
+        .map_err(|e| format!("unable to locate '{}': {e}", path.display()))?;
+    #[cfg(windows)]
+    {
+        let s = canon.to_string_lossy();
+        if let Some(stripped) = s.strip_prefix(r"\\?\UNC\") {
+            return Ok(PathBuf::from(format!(r"\\{stripped}")));
+        }
+        if let Some(stripped) = s.strip_prefix(r"\\?\") {
+            return Ok(PathBuf::from(stripped));
+        }
+    }
+    Ok(canon)
 }
 
 fn resolve_desktop_shell_dir(
