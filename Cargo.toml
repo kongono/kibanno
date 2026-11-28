@@ -14,8 +14,6 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/kongono/kibanno"
-homepage = "https://github.com/kongono/kibanno"
-authors = ["Kongono Contributors"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

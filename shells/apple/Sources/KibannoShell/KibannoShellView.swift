@@ -157,13 +157,7 @@ public struct KibannoShellView: View {
         } content: {
             primaryContent
                 .navigationTitle(currentTitle)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { reloadToken += 1 } label: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                    }
-                }
+                .toolbar { reloadToolbar }
         } detail: {
             if let dURL = detailURL {
                 KibannoWebView(
@@ -295,6 +289,15 @@ public struct KibannoShellView: View {
             return true
         case .window, .external:
             return false
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var reloadToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { reloadToken += 1 } label: {
+                Image(systemName: "arrow.clockwise")
+            }
         }
     }
 
