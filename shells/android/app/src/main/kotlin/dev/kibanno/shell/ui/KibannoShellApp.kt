@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WifiOff
@@ -106,6 +105,7 @@ fun KibannoShellApp(
     isOnline: Boolean,
     deepLinkUrl: String?,
     onFormFactorChanged: (FormFactor) -> Unit,
+    nativeScreens: NativeScreenRegistry = remember { NativeScreenRegistry() },
 ) {
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val isTablet = windowSizeClass.windowWidthSizeClass != WindowWidthSizeClass.COMPACT
@@ -203,9 +203,16 @@ fun KibannoShellApp(
                 ) {
                     when {
                         ui.nativeScreenName != null -> {
-                            NativeEscapeHatchScreen(
-                                screenName = ui.nativeScreenName!!,
-                                onClose = { ui = ui.copy(nativeScreenName = null) },
+                            nativeScreens.Render(
+                                NativeScreenContext(
+                                    screenName = ui.nativeScreenName!!,
+                                    routeUrl = ui.primaryUrl,
+                                    origins = origins,
+                                    onNavigate = { target ->
+                                        ui = ui.copy(nativeScreenName = null, primaryUrl = target)
+                                    },
+                                    onClose = { ui = ui.copy(nativeScreenName = null) },
+                                ),
                             )
                         }
 
@@ -445,26 +452,6 @@ private fun OfflineRecoveryCard(onRetry: () -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
         Button(onClick = onRetry) { Text("Try Again") }
-    }
-}
-
-@Composable
-private fun NativeEscapeHatchScreen(screenName: String, onClose: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-        Spacer(Modifier.height(12.dp))
-        Text("Pure-Native Screen: $screenName", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Registered Jetpack Compose escape hatch — ready to invoke Kongono's generated Kotlin SDK.",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onClose) { Text("Return to App") }
     }
 }
 

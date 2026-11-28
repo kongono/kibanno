@@ -211,7 +211,24 @@
         "min_width": { "type": "integer", "minimum": 320, "default": 760 },
         "min_height": { "type": "integer", "minimum": 420, "default": 540 },
         "tray": { "type": "boolean", "default": false },
-        "single_instance": { "type": "boolean", "default": true }
+        "single_instance": { "type": "boolean", "default": true },
+        "sidecar": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Optional offline-first local FrankenPHP or PHP sidecar bound strictly to 127.0.0.1.",
+          "required": ["mode", "docroot"],
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["local_frankenphp", "local_php"]
+            },
+            "binary": { "type": "string", "minLength": 1 },
+            "docroot": { "type": "string", "minLength": 1 },
+            "router_script": { "type": "string", "minLength": 1 },
+            "port": { "type": "integer", "minimum": 0, "maximum": 65535, "default": 0 },
+            "health_path": { "type": "string", "pattern": "^/", "default": "/.well-known/kibanno.json" }
+          }
+        }
       }
     }
   }

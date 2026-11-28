@@ -301,6 +301,36 @@ public struct DeepLinksConfig: Codable, Sendable, Equatable {
     }
 }
 
+public enum SidecarMode: String, Codable, Sendable, Equatable {
+    case localFrankenphp = "local_frankenphp"
+    case localPhp = "local_php"
+}
+
+public struct SidecarConfig: Codable, Sendable, Equatable {
+    public let mode: SidecarMode
+    public let binary: String?
+    public let docroot: String
+    public let routerScript: String?
+    public let port: Int
+    public let healthPath: String
+
+    enum CodingKeys: String, CodingKey {
+        case mode, binary, docroot, port
+        case routerScript = "router_script"
+        case healthPath = "health_path"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decode(SidecarMode.self, forKey: .mode)
+        binary = try c.decodeIfPresent(String.self, forKey: .binary)
+        docroot = try c.decode(String.self, forKey: .docroot)
+        routerScript = try c.decodeIfPresent(String.self, forKey: .routerScript)
+        port = try c.decodeIfPresent(Int.self, forKey: .port) ?? 0
+        healthPath = try c.decodeIfPresent(String.self, forKey: .healthPath) ?? "/.well-known/kibanno.json"
+    }
+}
+
 public struct DesktopConfig: Codable, Sendable, Equatable {
     public let width: Int
     public let height: Int
@@ -308,9 +338,10 @@ public struct DesktopConfig: Codable, Sendable, Equatable {
     public let minHeight: Int
     public let tray: Bool
     public let singleInstance: Bool
+    public let sidecar: SidecarConfig?
 
     enum CodingKeys: String, CodingKey {
-        case width, height, tray
+        case width, height, tray, sidecar
         case minWidth = "min_width"
         case minHeight = "min_height"
         case singleInstance = "single_instance"
@@ -322,7 +353,8 @@ public struct DesktopConfig: Codable, Sendable, Equatable {
         minWidth: Int = 760,
         minHeight: Int = 540,
         tray: Bool = false,
-        singleInstance: Bool = true
+        singleInstance: Bool = true,
+        sidecar: SidecarConfig? = nil
     ) {
         self.width = width
         self.height = height
@@ -330,6 +362,7 @@ public struct DesktopConfig: Codable, Sendable, Equatable {
         self.minHeight = minHeight
         self.tray = tray
         self.singleInstance = singleInstance
+        self.sidecar = sidecar
     }
 
     public init(from decoder: Decoder) throws {
@@ -340,6 +373,7 @@ public struct DesktopConfig: Codable, Sendable, Equatable {
         minHeight = try c.decodeIfPresent(Int.self, forKey: .minHeight) ?? 540
         tray = try c.decodeIfPresent(Bool.self, forKey: .tray) ?? false
         singleInstance = try c.decodeIfPresent(Bool.self, forKey: .singleInstance) ?? true
+        sidecar = try c.decodeIfPresent(SidecarConfig.self, forKey: .sidecar)
     }
 }
 

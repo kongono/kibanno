@@ -19,6 +19,7 @@ public struct KibannoShellView: View {
     private let resolver: RouteResolver
     private let vault: AssetVault
     private let bridge: AppleBridgeController
+    private let nativeScreens: NativeScreenRegistry
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var network = NetworkMonitor()
@@ -39,13 +40,15 @@ public struct KibannoShellView: View {
         origins: OriginPolicy,
         resolver: RouteResolver,
         vault: AssetVault,
-        bridge: AppleBridgeController
+        bridge: AppleBridgeController,
+        nativeScreens: NativeScreenRegistry? = nil
     ) throws {
         self.manifest = manifest
         self.origins = origins
         self.resolver = resolver
         self.vault = vault
         self.bridge = bridge
+        self.nativeScreens = nativeScreens ?? NativeScreenRegistry()
         let start = try manifest.resolvedStartURL()
         _selectedTabId = State(initialValue: manifest.navigation.tabs.first?.id ?? "home")
         _primaryURL = State(initialValue: start)
@@ -217,9 +220,18 @@ public struct KibannoShellView: View {
             }
 
             if let screen = nativeScreenName {
-                NativeEscapeHatchView(screenName: screen) {
-                    nativeScreenName = nil
-                }
+                nativeScreens.view(
+                    for: NativeScreenContext(
+                        screenName: screen,
+                        routeURL: primaryURL,
+                        origins: origins,
+                        onNavigate: { target in
+                            nativeScreenName = nil
+                            primaryURL = target
+                        },
+                        onClose: { nativeScreenName = nil }
+                    )
+                )
             } else if hasOfflineError {
                 ContentUnavailableView {
                     Label("Cannot Reach Server", systemImage: "wifi.exclamationmark")
@@ -303,22 +315,6 @@ public struct KibannoShellView: View {
         case "settings": return "gearshape.fill"
         case "home": return "house.fill"
         default: return "safari.fill"
-        }
-    }
-}
-
-private struct NativeEscapeHatchView: View {
-    let screenName: String
-    let onClose: () -> Void
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("Pure-Native Screen: \(screenName)", systemImage: "qrcode.viewfinder")
-        } description: {
-            Text("Registered SwiftUI escape hatch — ready to call Kongono's generated Swift SDK.")
-        } actions: {
-            Button("Return to App", action: onClose)
-                .buttonStyle(.borderedProminent)
         }
     }
 }

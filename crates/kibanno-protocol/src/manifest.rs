@@ -272,6 +272,32 @@ pub struct DeepLinksConfig {
     pub paths: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidecarMode {
+    LocalFrankenphp,
+    LocalPhp,
+}
+
+fn default_health_path() -> String {
+    "/.well-known/kibanno.json".to_owned()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SidecarConfig {
+    pub mode: SidecarMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binary: Option<String>,
+    pub docroot: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub router_script: Option<String>,
+    #[serde(default)]
+    pub port: u16,
+    #[serde(default = "default_health_path")]
+    pub health_path: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DesktopConfig {
@@ -287,6 +313,8 @@ pub struct DesktopConfig {
     pub tray: bool,
     #[serde(default = "default_true")]
     pub single_instance: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidecar: Option<SidecarConfig>,
 }
 
 impl Default for DesktopConfig {
@@ -298,6 +326,7 @@ impl Default for DesktopConfig {
             min_height: default_min_height(),
             tray: false,
             single_instance: true,
+            sidecar: None,
         }
     }
 }
@@ -373,6 +402,7 @@ impl KibannoManifest {
         self.validate_routes()?;
         self.validate_vault()?;
         self.validate_deep_links()?;
+        self.validate_sidecar()?;
 
         Ok(())
     }
@@ -513,6 +543,42 @@ impl KibannoManifest {
                     "invalid Android SHA-256 fingerprint '{fp}'"
                 )));
             }
+        }
+        Ok(())
+    }
+
+    fn validate_sidecar(&self) -> Result<(), ProtocolError> {
+        let Some(sc) = &self.desktop.sidecar else {
+            return Ok(());
+        };
+        if sc.docroot.trim().is_empty() || sc.docroot.contains("..") {
+            return Err(ProtocolError::InvalidSidecar(
+                "docroot must be non-empty and must not contain '..'".to_owned(),
+            ));
+        }
+        if let Some(bin) = &sc.binary
+            && (bin.trim().is_empty() || bin.contains([';', '|', '&', '`', '$', '\n', '\r']))
+        {
+            return Err(ProtocolError::InvalidSidecar(
+                "binary path contains forbidden characters".to_owned(),
+            ));
+        }
+        if let Some(router) = &sc.router_script
+            && (router.trim().is_empty() || router.contains(".."))
+        {
+            return Err(ProtocolError::InvalidSidecar(
+                "router_script must be non-empty and must not contain '..'".to_owned(),
+            ));
+        }
+        if sc.port != 0 && sc.port < 1024 {
+            return Err(ProtocolError::InvalidSidecar(
+                "port must be 0 (ephemeral) or >= 1024".to_owned(),
+            ));
+        }
+        if !sc.health_path.starts_with('/') {
+            return Err(ProtocolError::InvalidSidecar(
+                "health_path must start with '/'".to_owned(),
+            ));
         }
         Ok(())
     }

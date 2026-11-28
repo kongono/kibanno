@@ -15,8 +15,8 @@ pub use bridge::{BridgeError, BridgeErrorCode, BridgeEvent, BridgeGuard, BridgeR
 pub use error::ProtocolError;
 pub use manifest::{
     AppConfig, Capability, ColorScheme, DeepLinksConfig, DesktopChrome, DesktopConfig, FormFactor,
-    KibannoManifest, NavTab, NavigationConfig, PhoneChrome, Presentation, RouteRule, TabletChrome,
-    VaultAsset, VaultConfig, PROTOCOL_VERSION,
+    KibannoManifest, NavTab, NavigationConfig, PhoneChrome, Presentation, RouteRule,
+    SidecarConfig, SidecarMode, TabletChrome, VaultAsset, VaultConfig, PROTOCOL_VERSION,
 };
 pub use origin::OriginPolicy;
 pub use router::{ResolvedRoute, RouteResolver};

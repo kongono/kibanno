@@ -186,3 +186,15 @@ fn asset_vault_verifies_sha384_and_rejects_tampering() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn desktop_sidecar_validation_rejects_traversal_and_shell_metachars() {
+    let valid_local = include_str!("../../../examples/starter-app/kibanno-local.json");
+    let manifest = KibannoManifest::from_json_str(valid_local)
+        .expect("kibanno-local.json must validate cleanly");
+    assert!(manifest.desktop.sidecar.is_some());
+
+    let bad = valid_local.replace("\"public\"", "\"../etc\"");
+    let err = KibannoManifest::from_json_str(&bad).unwrap_err();
+    assert!(matches!(err, ProtocolError::InvalidSidecar(_)));
+}

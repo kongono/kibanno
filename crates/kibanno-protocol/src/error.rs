@@ -39,4 +39,7 @@ pub enum ProtocolError {
 
     #[error("invalid deep link configuration: {0}")]
     InvalidDeepLinks(String),
+
+    #[error("invalid desktop sidecar configuration: {0}")]
+    InvalidSidecar(String),
 }

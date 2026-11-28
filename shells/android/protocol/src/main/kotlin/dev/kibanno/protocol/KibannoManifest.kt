@@ -155,6 +155,22 @@ data class DeepLinksConfig(
 )
 
 @Serializable
+enum class SidecarMode {
+    @SerialName("local_frankenphp") LOCAL_FRANKENPHP,
+    @SerialName("local_php") LOCAL_PHP,
+}
+
+@Serializable
+data class SidecarConfig(
+    val mode: SidecarMode,
+    val binary: String? = null,
+    val docroot: String,
+    @SerialName("router_script") val routerScript: String? = null,
+    val port: Int = 0,
+    @SerialName("health_path") val healthPath: String = "/.well-known/kibanno.json",
+)
+
+@Serializable
 data class DesktopConfig(
     val width: Int = 1280,
     val height: Int = 820,
@@ -162,6 +178,7 @@ data class DesktopConfig(
     @SerialName("min_height") val minHeight: Int = 540,
     val tray: Boolean = false,
     @SerialName("single_instance") val singleInstance: Boolean = true,
+    val sidecar: SidecarConfig? = null,
 )
 
 @Serializable

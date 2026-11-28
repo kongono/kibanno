@@ -10,7 +10,9 @@ It completes the Kongono ecosystem alongside **[Kongono](https://github.com/kong
 - **True Adaptive Native Chrome:** Phone bottom tabs + push stack + sheets ↔ Tablet navigation rail / split-view ↔ Desktop OS menu bar + multi-window + system tray.
 - **0 ms Perceived Transitions:** Embedded SHA-384 verified **Asset Vault** serves Zokeibi CSS/JS and Live 2.5 in-process with zero cellular download and zero white flash.
 - **Zero-Trust, Capability-Scoped Bridge:** Fail-closed pinned origin allowlist, 256-bit per-session cryptographic nonce verified in constant time, strict CSP (`script-src 'self'`, zero `eval`), explicit capability ACLs, and hardware-backed OS Keychain / Keystore / Credential Vault.
-- **Pure-Native Escape Hatch:** Bind individual routes to pure SwiftUI / Jetpack Compose screens (`#[NativeScreen('QrLoginScanner')]`) powered by `kongo sdk:generate`.
+- **Pure-Native Escape Hatch:** Bind individual routes to pure SwiftUI / Jetpack Compose screens (`#[NativeScreen('QrLoginScanner')]`) via `NativeScreenRegistry` (ships with a built-in `QrLoginScanner` paired with Kongono `QrLoginAuth`).
+- **Unified Push Notifications:** Pure PHP 8.5+ zero-SDK `UnifiedPushDispatcher` (`ApnsDriver` ES256 HTTP/2, `FcmDriver` RS256 HTTP v1, `WebPushDriver` RFC 8292 VAPID with SSRF guard and automatic `410` unregister receipts).
+- **Optional Local-First Desktop Sidecar:** Set `desktop.sidecar` (`local_frankenphp` or `local_php`) to bundle/spawn a loopback-pinned `127.0.0.1` server automatically inside Kibanno Desktop with deterministic shutdown on exit.
 
 ## Quick Start
 

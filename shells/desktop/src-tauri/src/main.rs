@@ -1,20 +1,22 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bridge;
+mod sidecar;
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
+use std::sync::{Arc, Mutex};
 
 use kibanno_protocol::{
     AssetVault, BridgeGuard, Capability, FormFactor, KibannoManifest, OriginPolicy, Presentation,
     RouteResolver,
 };
 use serde_json::json;
+use sidecar::LocalSidecar;
 use tauri::http::{Response as HttpResponse, StatusCode};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
@@ -27,6 +29,7 @@ pub struct ShellState {
     pub session_nonce: String,
     pub dev_mode: bool,
     pub child_counter: AtomicU64,
+    pub sidecar: Mutex<Option<LocalSidecar>>,
 }
 
 fn generate_session_nonce() -> Result<String, String> {
@@ -123,6 +126,11 @@ fn run_boot_verification(state: &ShellState) -> Result<(), String> {
     if state.resolver.resolve(&evil, FormFactor::Desktop).presentation != Presentation::External {
         return Err("external URL did not resolve to Presentation::External".to_owned());
     }
+    let sidecar_active = state
+        .sidecar
+        .lock()
+        .ok()
+        .is_some_and(|guard| guard.is_some());
     let report = json!({
         "ok": true,
         "shell": "kibanno-desktop-tauri-v2",
@@ -133,19 +141,40 @@ fn run_boot_verification(state: &ShellState) -> Result<(), String> {
         "capabilities": state.manifest.capabilities.len(),
         "tabs": state.manifest.navigation.tabs.len(),
         "vault_assets": state.vault.len(),
-        "tray_enabled": state.manifest.desktop.tray && state.manifest.has_capability(Capability::DesktopTray)
+        "tray_enabled": state.manifest.desktop.tray && state.manifest.has_capability(Capability::DesktopTray),
+        "sidecar_active": sidecar_active
     });
     println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
     Ok(())
 }
 
 fn main() {
-    let (manifest, base_dir) = match load_manifest_and_dir() {
+    let (mut manifest, base_dir) = match load_manifest_and_dir() {
         Ok(v) => v,
         Err(e) => {
             eprintln!("kibanno-desktop startup error: {e}");
             std::process::exit(1);
         }
+    };
+
+    // Start optional offline-first local FrankenPHP / PHP sidecar strictly on 127.0.0.1
+    let active_sidecar = if let Some(sc_cfg) = manifest.desktop.sidecar.clone() {
+        match LocalSidecar::start(&sc_cfg, &base_dir) {
+            Ok(sc) => {
+                let sc_origin = sc.origin().to_owned();
+                if !manifest.origins.contains(&sc_origin) {
+                    manifest.origins.insert(0, sc_origin.clone());
+                }
+                manifest.app.start_url = format!("{sc_origin}/");
+                Some(sc)
+            }
+            Err(e) => {
+                eprintln!("kibanno-desktop sidecar startup failed: {e}");
+                std::process::exit(1);
+            }
+        }
+    } else {
+        None
     };
 
     let origins = OriginPolicy::from_manifest(&manifest).expect("validated manifest origins");
@@ -166,13 +195,20 @@ fn main() {
         session_nonce,
         dev_mode,
         child_counter: AtomicU64::new(1),
+        sidecar: Mutex::new(active_sidecar),
     });
 
     // Headless / CI boot verification mode
     if std::env::args().any(|a| a == "--verify-boot")
         || std::env::var("KIBANNO_VERIFY_BOOT").is_ok_and(|v| v == "1")
     {
-        match run_boot_verification(&state) {
+        let res = run_boot_verification(&state);
+        if let Ok(mut guard) = state.sidecar.lock()
+            && let Some(mut sc) = guard.take()
+        {
+            sc.shutdown();
+        }
+        match res {
             Ok(()) => std::process::exit(0),
             Err(e) => {
                 eprintln!("verify-boot failed: {e}");
@@ -183,8 +219,9 @@ fn main() {
 
     let vault_state = Arc::clone(&state);
     let setup_state = Arc::clone(&state);
+    let exit_state = Arc::clone(&state);
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Arc::clone(&state))
@@ -320,6 +357,15 @@ fn main() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error running Kibanno Desktop shell");
+        .build(tauri::generate_context!())
+        .expect("error building Kibanno Desktop shell");
+
+    app.run(move |_handle, event| {
+        if let RunEvent::Exit = event
+            && let Ok(mut guard) = exit_state.sidecar.lock()
+            && let Some(mut sc) = guard.take()
+        {
+            sc.shutdown();
+        }
+    });
 }
