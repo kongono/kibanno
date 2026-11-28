@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kibanno.dev/schemas/bridge-v1.schema.json",
+  "title": "Kibanno Zero-Trust Bridge ABI v1",
+  "description": "Typed JSON-RPC request and response envelopes exchanged between pinned-origin web content and Kibanno native shells.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/BridgeRequest" },
+    { "$ref": "#/$defs/BridgeResponse" },
+    { "$ref": "#/$defs/BridgeEvent" }
+  ],
+  "$defs": {
+    "BridgeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "id", "nonce", "capability", "action", "payload"],
+      "properties": {
+        "v": { "const": 1 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "nonce": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "capability": {
+          "type": "string",
+          "enum": [
+            "navigation",
+            "haptics",
+            "biometrics",
+            "keychain",
+            "push",
+            "share",
+            "qr",
+            "device",
+            "network",
+            "desktop.tray",
+            "desktop.window",
+            "desktop.notifications"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,47}$"
+        },
+        "payload": {
+          "type": "object"
+        }
+      }
+    },
+    "BridgeResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "id", "ok"],
+      "properties": {
+        "v": { "const": 1 },
+        "id": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "data": {},
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "enum": [
+                "ORIGIN_DENIED",
+                "INVALID_NONCE",
+                "CAPABILITY_DENIED",
+                "UNKNOWN_ACTION",
+                "INVALID_PAYLOAD",
+                "UNAVAILABLE",
+                "USER_CANCELLED",
+                "INTERNAL_ERROR"
+              ]
+            },
+            "message": { "type": "string" }
+          }
+        }
+      }
+    },
+    "BridgeEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "event", "data"],
+      "properties": {
+        "v": { "const": 1 },
+        "event": {
+          "type": "string",
+          "enum": [
+            "kibanno:ready",
+            "kibanno:network",
+            "kibanno:tab",
+            "kibanno:deeplink",
+            "kibanno:push",
+            "kibanno:theme",
+            "kibanno:lifecycle"
+          ]
+        },
+        "data": { "type": "object" }
+      }
+    }
+  }
+}

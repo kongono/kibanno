@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "kibanno-default",
+  "description": "Minimal capability permissions for Kibanno Desktop zero-trust shell.",
+  "windows": ["main", "kbn-*"],
+  "permissions": [
+    "core:default",
+    "notification:default",
+    "opener:default"
+  ]
+}

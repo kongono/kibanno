@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "app": {
+    "id": "com.example.insecure",
+    "name": "Insecure Demo",
+    "start_url": "https://evil.example/phish"
+  },
+  "origins": [
+    "http://app.example.com"
+  ],
+  "capabilities": ["navigation"],
+  "navigation": {
+    "tabs": []
+  },
+  "routes": []
+}

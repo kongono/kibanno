@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kibanno.dev/schemas/protocol-v1.schema.json",
+  "title": "Kibanno Protocol v1 Manifest",
+  "description": "Declarative manifest shared by kibanno.json and /.well-known/kibanno.json across Desktop, Android Phone/Tablet, and iOS/iPadOS shells.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "app", "origins", "capabilities", "navigation", "routes"],
+  "properties": {
+    "protocol": {
+      "const": 1,
+      "description": "Kibanno Protocol version (currently 1)."
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "start_url"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){1,}$",
+          "description": "Reverse-DNS bundle identifier (e.g. com.bidbylink.app)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-zA-Z0-9.-]+)?$",
+          "default": "0.1.0"
+        },
+        "start_url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Initial entry URL (absolute https/http-localhost URL or root-relative path on the primary origin)."
+        },
+        "theme_color": {
+          "type": "string",
+          "description": "Optional CSS color (hex or oklch) for native chrome tinting."
+        },
+        "background_color": {
+          "type": "string",
+          "description": "Optional CSS color used during native splash & zero-flash transitions."
+        },
+        "color_scheme": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "default": "system"
+        }
+      }
+    },
+    "origins": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^https?://[^\\s/@?#]+$"
+      },
+      "description": "Strict pinned origin allowlist. Bridge injection and native navigation fail closed outside these origins."
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "navigation",
+          "haptics",
+          "biometrics",
+          "keychain",
+          "push",
+          "share",
+          "qr",
+          "device",
+          "network",
+          "desktop.tray",
+          "desktop.window",
+          "desktop.notifications"
+        ]
+      },
+      "description": "Explicit capability ACL. Undeclared capabilities are rejected at runtime and omitted from compiled binaries."
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tabs"],
+      "properties": {
+        "phone": {
+          "type": "string",
+          "enum": ["bottom_tabs", "stack_only"],
+          "default": "bottom_tabs"
+        },
+        "tablet": {
+          "type": "string",
+          "enum": ["rail", "split_view", "bottom_tabs"],
+          "default": "rail"
+        },
+        "desktop": {
+          "type": "string",
+          "enum": ["sidebar", "top_tabs", "minimal"],
+          "default": "sidebar"
+        },
+        "tabs": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "path", "icon"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "path": { "type": "string", "pattern": "^/" },
+              "icon": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+              "badge_endpoint": { "type": "string", "pattern": "^/" }
+            }
+          }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pattern"],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path pattern supporting Kongono `{param}` segments and `*` globs (e.g. /lots/{id}, /auth/*)."
+          },
+          "host": {
+            "type": "string",
+            "description": "Optional host constraint (e.g. bbl.to or {tenant}.bidbylink.com)."
+          },
+          "phone": {
+            "type": "string",
+            "enum": ["push", "replace", "modal", "sheet", "external", "native"],
+            "default": "push"
+          },
+          "tablet": {
+            "type": "string",
+            "enum": ["push", "replace", "detail", "modal", "sheet", "external", "native"],
+            "default": "push"
+          },
+          "desktop": {
+            "type": "string",
+            "enum": ["push", "replace", "detail", "modal", "window", "external", "native"],
+            "default": "replace"
+          },
+          "native_screen": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{1,63}$",
+            "description": "Required when any presentation is `native` (e.g. BidScanner)."
+          },
+          "title": { "type": "string", "maxLength": 80 },
+          "pull_to_refresh": { "type": "boolean", "default": true },
+          "snapshot_cache": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    "vault": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Embedded static asset vault served locally at 0ms with SHA-384 integrity.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url_path", "local_file", "sha384", "content_type"],
+            "properties": {
+              "url_path": { "type": "string", "pattern": "^/" },
+              "local_file": { "type": "string", "minLength": 1 },
+              "sha384": { "type": "string", "pattern": "^sha384-[A-Za-z0-9+/=]{64}$" },
+              "content_type": { "type": "string", "minLength": 3 }
+            }
+          }
+        }
+      }
+    },
+    "deep_links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apple_team_id": { "type": "string", "pattern": "^[A-Z0-9]{10}$" },
+        "android_sha256_fingerprints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^/" }
+        }
+      }
+    },
+    "desktop": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "integer", "minimum": 360, "maximum": 3840, "default": 1280 },
+        "height": { "type": "integer", "minimum": 480, "maximum": 2160, "default": 820 },
+        "min_width": { "type": "integer", "minimum": 320, "default": 760 },
+        "min_height": { "type": "integer", "minimum": 420, "default": 540 },
+        "tray": { "type": "boolean", "default": false },
+        "single_instance": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

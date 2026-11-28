@@ -1,0 +1,23 @@
+[package]
+name = "kibanno-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-legacy CLI orchestrator for Kibanno (init, doctor, prove, vault-hash, dev, build)."
+
+[[bin]]
+name = "kibanno"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+kibanno-protocol = { path = "../kibanno-protocol" }
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+url.workspace = true

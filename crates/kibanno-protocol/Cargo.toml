@@ -1,0 +1,20 @@
+[package]
+name = "kibanno-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Kibanno Protocol v1: manifest validation, fail-closed origin pinning, capability ACLs, route presentation resolution, and SHA-384 asset vault."
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+url.workspace = true

@@ -1,0 +1,1 @@
+{"kibanno-default":{"identifier":"kibanno-default","description":"Minimal capability permissions for Kibanno Desktop zero-trust shell.","local":true,"windows":["main","kbn-*"],"permissions":["core:default","notification:default","opener:default"]}}

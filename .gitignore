@@ -1,0 +1,12 @@
+/target
+**/target
+Cargo.lock
+/packages/php-kongono/vendor
+/packages/php-kongono/.phpunit.cache
+/packages/php-kongono/.php-cs-fixer.cache
+/examples/starter-app/vendor
+/examples/starter-app/.phpunit.cache
+/.kibanno
+**/*.log
+.DS_Store
+Thumbs.db
