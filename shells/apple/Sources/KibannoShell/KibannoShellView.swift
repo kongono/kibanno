@@ -155,9 +155,7 @@ public struct KibannoShellView: View {
             }
             .navigationTitle(manifest.app.name)
         } content: {
-            primaryContent
-                .navigationTitle(currentTitle)
-                .toolbar { reloadToolbar }
+            iPadContentColumn
         } detail: {
             if let dURL = detailURL {
                 KibannoWebView(
@@ -292,13 +290,16 @@ public struct KibannoShellView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var reloadToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button { reloadToken += 1 } label: {
-                Image(systemName: "arrow.clockwise")
+    private var iPadContentColumn: some View {
+        primaryContent
+            .navigationTitle(currentTitle)
+            .toolbar {
+                Button {
+                    reloadToken += 1
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
             }
-        }
     }
 
     private var preferredScheme: SwiftUI.ColorScheme? {
