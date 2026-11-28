@@ -262,6 +262,7 @@ pub fn cmd_doctor(manifest_path: &Path, live: bool, as_json: bool) -> Result<Exi
     checks.push(probe_tool("toolchain.rust", "rustc", &["--version"], true));
     checks.push(probe_tool("toolchain.cargo", "cargo", &["--version"], true));
     checks.push(probe_tool("toolchain.java", "java", &["-version"], false));
+    checks.push(probe_android_sdk());
     checks.push(probe_tool("toolchain.php", "php", &["-v"], false));
 
     // 5. Optional live server checks
@@ -463,7 +464,7 @@ pub fn cmd_dev(
 ) -> Result<ExitCode, String> {
     let abs_manifest = std::fs::canonicalize(manifest_path)
         .map_err(|e| format!("unable to locate '{}': {e}", manifest_path.display()))?;
-    let _ = load_manifest(&abs_manifest)?;
+    let manifest = load_manifest(&abs_manifest)?;
 
     match target {
         BuildTarget::Desktop => {
@@ -485,9 +486,15 @@ pub fn cmd_dev(
                 ExitCode::FAILURE
             })
         }
-        BuildTarget::Android => Err(
-            "Android shell (Kotlin 2 + Jetpack Compose Adaptive) ships in Phase 2.".to_owned(),
-        ),
+        BuildTarget::Android => {
+            let android_dir = resolve_android_shell_dir(&abs_manifest, shell_dir)?;
+            sync_android_assets(&abs_manifest, &manifest, &android_dir)?;
+            println!(
+                "Building Kibanno Android debug APK for '{}' ({})...",
+                manifest.app.name, manifest.app.id
+            );
+            run_gradle(&android_dir, &[":protocol:test", ":app:assembleDebug"])
+        }
         BuildTarget::Ios => {
             Err("iOS/iPadOS shell (Swift 6 + SwiftUI) ships in Phase 3.".to_owned())
         }
@@ -525,9 +532,15 @@ pub fn cmd_build(
                 ExitCode::FAILURE
             })
         }
-        BuildTarget::Android => Err(
-            "Android release builds (AAB/APK) ship in Phase 2.".to_owned(),
-        ),
+        BuildTarget::Android => {
+            let android_dir = resolve_android_shell_dir(&abs_manifest, shell_dir)?;
+            sync_android_assets(&abs_manifest, &manifest, &android_dir)?;
+            println!(
+                "Building Kibanno Android release APK for '{}' ({})...",
+                manifest.app.name, manifest.app.id
+            );
+            run_gradle(&android_dir, &[":protocol:test", ":app:lintDebug", ":app:assembleRelease"])
+        }
         BuildTarget::Ios => {
             Err("iOS/iPadOS builds (IPA / macOS CI) ship in Phase 3.".to_owned())
         }
@@ -575,6 +588,113 @@ fn resolve_desktop_shell_dir(
     }
 
     Err("unable to locate shells/desktop/src-tauri (pass --shell-dir)".to_owned())
+}
+
+fn resolve_android_shell_dir(
+    manifest_path: &Path,
+    explicit: Option<&Path>,
+) -> Result<PathBuf, String> {
+    if let Some(dir) = explicit {
+        if dir.join("settings.gradle.kts").exists() {
+            return Ok(dir.to_path_buf());
+        }
+        return Err(format!(
+            "no settings.gradle.kts found in '{}'",
+            dir.display()
+        ));
+    }
+
+    for start in [
+        manifest_path.parent().unwrap_or_else(|| Path::new(".")),
+        Path::new("."),
+    ] {
+        let mut cur = Some(start.to_path_buf());
+        while let Some(dir) = cur {
+            let candidate = dir.join("shells").join("android");
+            if candidate.join("settings.gradle.kts").exists() {
+                return Ok(candidate);
+            }
+            cur = dir.parent().map(Path::to_path_buf);
+        }
+    }
+
+    Err("unable to locate shells/android (pass --shell-dir)".to_owned())
+}
+
+fn sync_android_assets(
+    manifest_path: &Path,
+    manifest: &KibannoManifest,
+    android_dir: &Path,
+) -> Result<(), String> {
+    let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
+    let _ = AssetVault::load_from_dir(&manifest.vault, base_dir)
+        .map_err(|e| format!("vault SHA-384 check failed: {e}"))?;
+
+    let assets_dir = android_dir.join("app").join("src").join("main").join("assets");
+    std::fs::create_dir_all(&assets_dir)
+        .map_err(|e| format!("failed to prepare Android assets dir: {e}"))?;
+    std::fs::copy(manifest_path, assets_dir.join("kibanno.json"))
+        .map_err(|e| format!("failed to sync kibanno.json into Android assets: {e}"))?;
+
+    for asset in &manifest.vault.assets {
+        let src = base_dir.join(&asset.local_file);
+        let dst = assets_dir.join(&asset.local_file);
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("failed to create '{}': {e}", parent.display()))?;
+        }
+        std::fs::copy(&src, &dst)
+            .map_err(|e| format!("failed to copy vault asset '{}': {e}", asset.local_file))?;
+    }
+    Ok(())
+}
+
+fn run_gradle(android_dir: &Path, tasks: &[&str]) -> Result<ExitCode, String> {
+    let wrapper = if cfg!(windows) {
+        android_dir.join("gradlew.bat")
+    } else {
+        android_dir.join("gradlew")
+    };
+    if !wrapper.exists() {
+        return Err(format!("Gradle wrapper not found at '{}'", wrapper.display()));
+    }
+    let status = Command::new(&wrapper)
+        .args(tasks)
+        .current_dir(android_dir)
+        .status()
+        .map_err(|e| format!("failed to invoke Gradle wrapper: {e}"))?;
+    Ok(if status.success() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+fn probe_android_sdk() -> CheckReport {
+    let candidates = [
+        std::env::var("ANDROID_HOME").ok().map(PathBuf::from),
+        std::env::var("ANDROID_SDK_ROOT").ok().map(PathBuf::from),
+        std::env::var("LOCALAPPDATA")
+            .ok()
+            .map(|p| PathBuf::from(p).join("Android").join("Sdk")),
+        std::env::var("HOME")
+            .ok()
+            .map(|p| PathBuf::from(p).join("Library").join("Android").join("sdk")),
+    ];
+    for path in candidates.into_iter().flatten() {
+        if path.join("platforms").is_dir() {
+            return CheckReport {
+                id: "toolchain.android_sdk".to_owned(),
+                status: "pass",
+                detail: format!("Android SDK found at {}", path.display()),
+            };
+        }
+    }
+    CheckReport {
+        id: "toolchain.android_sdk".to_owned(),
+        status: "warn",
+        detail: "Android SDK not detected (set ANDROID_HOME for --target android)".to_owned(),
+    }
 }
 
 fn run_live_checks(manifest: &KibannoManifest, checks: &mut Vec<CheckReport>, failed: &mut bool) {

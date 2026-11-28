@@ -24,8 +24,9 @@ cargo run -p kibanno-cli -- doctor --manifest examples/starter-app/kibanno.json
 # 3. Run automated zero-trust security & adaptive routing proofs
 cargo run -p kibanno-cli -- prove --manifest examples/starter-app/kibanno.json
 
-# 4. Launch Kibanno Desktop (Tauri v2) against your app
+# 4. Launch Kibanno Desktop (Tauri v2) or build Kibanno Android (Phone & Tablet)
 cargo run -p kibanno-cli -- dev --target desktop --manifest examples/starter-app/kibanno.json
+cargo run -p kibanno-cli -- dev --target android --manifest examples/starter-app/kibanno.json
 ```
 
 ## Workspace Structure
@@ -34,5 +35,6 @@ cargo run -p kibanno-cli -- dev --target desktop --manifest examples/starter-app
 - `crates/kibanno-protocol/` — Shared Rust 2024 protocol validator, `OriginPolicy`, `RouteResolver`, `BridgeGuard`, and SHA-384 `AssetVault`.
 - `crates/kibanno-cli/` — Single-binary `kibanno` CLI (`init`, `doctor`, `prove`, `vault-hash`, `dev`, `build`).
 - `shells/desktop/` — Rust 2024 + Tauri v2 Desktop shell (Windows / macOS / Linux).
-- `packages/php-kongono/` — Pure PHP 8.5+ `kongono/kibanno` adapter (`#[Native]`, `#[NativeTab]`, `#[NativeScreen]`, `/.well-known/kibanno.json`, Apple Universal Links, Android App Links, and `<4 KB` strict-CSP `/_kibanno/bridge.js`).
+- `shells/android/` — Kotlin 2.1 + Jetpack Compose Material 3 Adaptive shell (Android Phone bottom tabs ↔ Tablet navigation rail & master-detail split view, Android Keystore AES-256-GCM, Biometrics, Haptics, Custom Tabs, App Links).
+- `packages/php-kongono/` — Pure PHP 8.5+ `kongono/kibanno` adapter (`#[Native]`, `#[NativeTab]`, `#[NativeScreen]`, `/.well-known/kibanno.json`, Apple Universal Links, Android App Links, and `<6 KB` strict-CSP `/_kibanno/bridge.js`).
 - `examples/starter-app/` — Live Kongono + Kibanno runnable demo app.

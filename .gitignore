@@ -6,6 +6,9 @@ Cargo.lock
 /packages/php-kongono/.php-cs-fixer.cache
 /examples/starter-app/vendor
 /examples/starter-app/.phpunit.cache
+/shells/android/.gradle
+/shells/android/local.properties
+/shells/android/**/build
 /.kibanno
 **/*.log
 .DS_Store
