@@ -9,6 +9,9 @@ Cargo.lock
 /shells/android/.gradle
 /shells/android/local.properties
 /shells/android/**/build
+/shells/apple/.build
+/shells/apple/.swiftpm
+/shells/apple/App/*.xcodeproj
 /.kibanno
 **/*.log
 .DS_Store

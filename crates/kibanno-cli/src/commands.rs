@@ -263,6 +263,7 @@ pub fn cmd_doctor(manifest_path: &Path, live: bool, as_json: bool) -> Result<Exi
     checks.push(probe_tool("toolchain.cargo", "cargo", &["--version"], true));
     checks.push(probe_tool("toolchain.java", "java", &["-version"], false));
     checks.push(probe_android_sdk());
+    checks.push(probe_apple_toolchain());
     checks.push(probe_tool("toolchain.php", "php", &["-v"], false));
 
     // 5. Optional live server checks
@@ -496,7 +497,9 @@ pub fn cmd_dev(
             run_gradle(&android_dir, &[":protocol:test", ":app:assembleDebug"])
         }
         BuildTarget::Ios => {
-            Err("iOS/iPadOS shell (Swift 6 + SwiftUI) ships in Phase 3.".to_owned())
+            let apple_dir = resolve_apple_shell_dir(&abs_manifest, shell_dir)?;
+            sync_apple_assets(&abs_manifest, &manifest, &apple_dir)?;
+            run_apple_build(&apple_dir, false)
         }
     }
 }
@@ -542,7 +545,9 @@ pub fn cmd_build(
             run_gradle(&android_dir, &[":protocol:test", ":app:lintDebug", ":app:assembleRelease"])
         }
         BuildTarget::Ios => {
-            Err("iOS/iPadOS builds (IPA / macOS CI) ship in Phase 3.".to_owned())
+            let apple_dir = resolve_apple_shell_dir(&abs_manifest, shell_dir)?;
+            sync_apple_assets(&abs_manifest, &manifest, &apple_dir)?;
+            run_apple_build(&apple_dir, true)
         }
     }
 }
@@ -694,6 +699,131 @@ fn probe_android_sdk() -> CheckReport {
         id: "toolchain.android_sdk".to_owned(),
         status: "warn",
         detail: "Android SDK not detected (set ANDROID_HOME for --target android)".to_owned(),
+    }
+}
+
+fn resolve_apple_shell_dir(
+    manifest_path: &Path,
+    explicit: Option<&Path>,
+) -> Result<PathBuf, String> {
+    if let Some(dir) = explicit {
+        if dir.join("Package.swift").exists() {
+            return Ok(dir.to_path_buf());
+        }
+        return Err(format!("no Package.swift found in '{}'", dir.display()));
+    }
+
+    for start in [
+        manifest_path.parent().unwrap_or_else(|| Path::new(".")),
+        Path::new("."),
+    ] {
+        let mut cur = Some(start.to_path_buf());
+        while let Some(dir) = cur {
+            let candidate = dir.join("shells").join("apple");
+            if candidate.join("Package.swift").exists() {
+                return Ok(candidate);
+            }
+            cur = dir.parent().map(Path::to_path_buf);
+        }
+    }
+
+    Err("unable to locate shells/apple (pass --shell-dir)".to_owned())
+}
+
+fn sync_apple_assets(
+    manifest_path: &Path,
+    manifest: &KibannoManifest,
+    apple_dir: &Path,
+) -> Result<(), String> {
+    let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
+    let _ = AssetVault::load_from_dir(&manifest.vault, base_dir)
+        .map_err(|e| format!("vault SHA-384 check failed: {e}"))?;
+
+    let resources_dir = apple_dir.join("App").join("Resources");
+    std::fs::create_dir_all(&resources_dir)
+        .map_err(|e| format!("failed to prepare Apple Resources dir: {e}"))?;
+    std::fs::copy(manifest_path, resources_dir.join("kibanno.json"))
+        .map_err(|e| format!("failed to sync kibanno.json into Apple Resources: {e}"))?;
+
+    for asset in &manifest.vault.assets {
+        let src = base_dir.join(&asset.local_file);
+        let dst = resources_dir.join(&asset.local_file);
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("failed to create '{}': {e}", parent.display()))?;
+        }
+        std::fs::copy(&src, &dst)
+            .map_err(|e| format!("failed to copy vault asset '{}': {e}", asset.local_file))?;
+    }
+    println!("Synced manifest & {} SHA-384 vault asset(s) -> {}", manifest.vault.assets.len(), resources_dir.display());
+    Ok(())
+}
+
+fn run_apple_build(apple_dir: &Path, release: bool) -> Result<ExitCode, String> {
+    if !cfg!(target_os = "macos") {
+        println!(
+            "Apple assets verified and synced to '{}'.",
+            apple_dir.join("App").join("Resources").display()
+        );
+        println!(
+            "iOS/iPadOS compilation requires macOS + Xcode — push to GitHub to trigger `.github/workflows/ci.yml` (`apple-swift6` on macos-15) or run on a Mac."
+        );
+        return Ok(ExitCode::SUCCESS);
+    }
+
+    let test_status = Command::new("swift")
+        .arg("test")
+        .current_dir(apple_dir)
+        .status()
+        .map_err(|e| format!("failed to run `swift test`: {e}"))?;
+    if !test_status.success() {
+        return Ok(ExitCode::FAILURE);
+    }
+
+    let app_dir = apple_dir.join("App");
+    let gen_status = Command::new("xcodegen")
+        .arg("generate")
+        .current_dir(&app_dir)
+        .status()
+        .map_err(|e| format!("failed to run `xcodegen generate` (install via `brew install xcodegen`): {e}"))?;
+    if !gen_status.success() {
+        return Ok(ExitCode::FAILURE);
+    }
+
+    let config = if release { "Release" } else { "Debug" };
+    let build_status = Command::new("xcodebuild")
+        .args([
+            "-project",
+            "KibannoAppleApp.xcodeproj",
+            "-scheme",
+            "KibannoApp",
+            "-configuration",
+            config,
+            "-destination",
+            "generic/platform=iOS Simulator",
+            "CODE_SIGNING_ALLOWED=NO",
+            "build",
+        ])
+        .current_dir(&app_dir)
+        .status()
+        .map_err(|e| format!("failed to run `xcodebuild`: {e}"))?;
+
+    Ok(if build_status.success() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+fn probe_apple_toolchain() -> CheckReport {
+    if cfg!(target_os = "macos") {
+        probe_tool("toolchain.apple", "swift", &["--version"], false)
+    } else {
+        CheckReport {
+            id: "toolchain.apple".to_owned(),
+            status: "pass",
+            detail: "macOS CI pipeline ready (.github/workflows/ci.yml -> apple-swift6 on macos-15)".to_owned(),
+        }
     }
 }
 

@@ -24,9 +24,10 @@ cargo run -p kibanno-cli -- doctor --manifest examples/starter-app/kibanno.json
 # 3. Run automated zero-trust security & adaptive routing proofs
 cargo run -p kibanno-cli -- prove --manifest examples/starter-app/kibanno.json
 
-# 4. Launch Kibanno Desktop (Tauri v2) or build Kibanno Android (Phone & Tablet)
+# 4. Launch Kibanno Desktop (Tauri v2), build Android (Phone & Tablet), or sync/build Apple (iPhone & iPadOS)
 cargo run -p kibanno-cli -- dev --target desktop --manifest examples/starter-app/kibanno.json
 cargo run -p kibanno-cli -- dev --target android --manifest examples/starter-app/kibanno.json
+cargo run -p kibanno-cli -- dev --target ios --manifest examples/starter-app/kibanno.json
 ```
 
 ## Workspace Structure
@@ -36,5 +37,7 @@ cargo run -p kibanno-cli -- dev --target android --manifest examples/starter-app
 - `crates/kibanno-cli/` — Single-binary `kibanno` CLI (`init`, `doctor`, `prove`, `vault-hash`, `dev`, `build`).
 - `shells/desktop/` — Rust 2024 + Tauri v2 Desktop shell (Windows / macOS / Linux).
 - `shells/android/` — Kotlin 2.1 + Jetpack Compose Material 3 Adaptive shell (Android Phone bottom tabs ↔ Tablet navigation rail & master-detail split view, Android Keystore AES-256-GCM, Biometrics, Haptics, Custom Tabs, App Links).
+- `shells/apple/` — Swift 6 (strict concurrency) + SwiftUI Adaptive shell (iPhone `TabView` ↔ iPadOS `NavigationSplitView`, `WKWebView` + `WKURLSchemeHandler` SHA-384 asset vault, Apple Keychain, Face ID / Touch ID, Haptics, `SFSafariViewController`, Universal Links, XcodeGen template).
 - `packages/php-kongono/` — Pure PHP 8.5+ `kongono/kibanno` adapter (`#[Native]`, `#[NativeTab]`, `#[NativeScreen]`, `/.well-known/kibanno.json`, Apple Universal Links, Android App Links, and `<6 KB` strict-CSP `/_kibanno/bridge.js`).
+- `.github/workflows/ci.yml` — 5-platform CI matrix (Linux/Windows/macOS Rust + Tauri Desktop + PHP 8.5 + Android Compose + Apple Swift 6 iOS/iPadOS Simulator).
 - `examples/starter-app/` — Live Kongono + Kibanno runnable demo app.

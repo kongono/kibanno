@@ -1,0 +1,121 @@
+name: Kibanno Multi-Platform CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-protocol-cli:
+    name: Rust Protocol & CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo run -p kibanno-cli -- prove --manifest examples/starter-app/kibanno.json
+
+  desktop-tauri:
+    name: Desktop Shell Tauri v2 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install Linux WebKitGTK & Tray dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev
+      - name: Build, Clippy & Boot-Verify Desktop Shell
+        working-directory: shells/desktop/src-tauri
+        env:
+          KIBANNO_MANIFEST: ${{ github.workspace }}/examples/starter-app/kibanno.json
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo build
+          ./target/debug/kibanno-desktop --verify-boot
+
+  php-kongono-adapter:
+    name: PHP 8.5 kongono/kibanno + Live Starter Proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+      - name: Install & Verify kongono/kibanno
+        working-directory: packages/php-kongono
+        run: |
+          composer install --no-interaction --no-progress
+          composer analyse
+          composer test
+          composer cs
+      - name: Run Live Starter App Proof Gate
+        run: |
+          php -S 127.0.0.1:8787 -t examples/starter-app/public examples/starter-app/public/index.php &
+          SRV_PID=$!
+          sleep 1
+          cargo run -p kibanno-cli -- doctor --manifest examples/starter-app/kibanno.json --live
+          cargo run -p kibanno-cli -- prove --manifest examples/starter-app/kibanno.json --live
+          kill $SRV_PID
+
+  android-compose:
+    name: Android Phone & Tablet (Kotlin 2.1 + Compose Adaptive)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Run Protocol Parity Tests, Android Lint & Debug APK Build
+        working-directory: shells/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :protocol:test :app:lintDebug :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kibanno-android-debug-apk
+          path: shells/android/app/build/outputs/apk/debug/app-debug.apk
+
+  apple-swift6:
+    name: Apple iPhone & iPadOS (Swift 6 + SwiftUI)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift 6 Protocol Parity Tests
+        working-directory: shells/apple
+        run: swift test
+      - name: Generate Xcode Project & Build iOS/iPadOS Simulator App
+        working-directory: shells/apple/App
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild \
+            -project KibannoAppleApp.xcodeproj \
+            -scheme KibannoApp \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
