@@ -149,7 +149,13 @@ public struct KibannoShellView: View {
 
     private var iPadSplitLayout: some View {
         NavigationSplitView {
-            List(manifest.navigation.tabs, selection: $selectedTabId) { tab in
+            List(
+                manifest.navigation.tabs,
+                selection: Binding<String?>(
+                    get: { selectedTabId },
+                    set: { if let id = $0 { selectedTabId = id } }
+                )
+            ) { tab in
                 Label(tab.label, systemImage: sfSymbol(for: tab.icon))
                     .tag(tab.id)
             }
