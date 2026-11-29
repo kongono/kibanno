@@ -1,0 +1,51 @@
+# Kibanno (基盤の) — LLM & Agent Documentation Index
+
+> Zero-legacy, zero-trust native shell framework for Phones (iOS / Android), Tablets (iPadOS / Android Tablet), and Desktops (Windows / macOS / Linux).
+> Completes the Kongono ecosystem alongside Kongono (pure PHP 8.5+ backend) and Zokeibi (zero-npm strict-CSP OKLCH UI), while staying 100% stack-agnostic via the open Kibanno Protocol v1 (`/.well-known/kibanno.json`).
+
+- Website: https://kibanno.com/
+- Documentation: https://kibanno.com/docs.html
+- Repository: https://github.com/kongono/kibanno
+- Kongono Framework: https://kongono.com/
+- Zokeibi UI: https://zokeibi.com/
+- Discord Community: https://discord.gg/SXWjgBGwrZ
+- License: MIT
+
+## Core Pillars
+
+1. **Zero Legacy Native Shells**
+   - **Desktop (`shells/desktop`)**: Rust 2024 (`#![forbid(unsafe_code)]`) + Tauri v2 (~5–12 MB binary, zero Electron), native OS Menu Bar, System Tray, Multi-Window, optional loopback-pinned `LocalSidecar` (`local_frankenphp` or `local_php`).
+   - **Android Phone & Tablet (`shells/android`)**: Kotlin 2.1 + Jetpack Compose Material 3 Adaptive (`NavigationSuiteScaffold`, bottom tabs ↔ navigation rail + master-detail split view, `BackHandler`, `ModalBottomSheet`, Pull-to-Refresh, Android Keystore AES-256-GCM, BiometricPrompt, Haptics, Chrome Custom Tabs, App Links).
+   - **Apple iPhone & iPadOS (`shells/apple`)**: Swift 6 (strict concurrency) + SwiftUI (`TabView` ↔ `NavigationSplitView`, `WKWebView` + `WKURLSchemeHandler` Asset Vault, Apple Keychain, Face ID / Touch ID, Haptics, `SFSafariViewController`, Universal Links, XcodeGen template).
+
+2. **Kibanno Protocol v1 (`spec/`)**
+   - JSON manifest served at `/.well-known/kibanno.json` and embedded in shells for 0 ms cold boot.
+   - Declarative navigation tabs (`phone: bottom_tabs`, `tablet: rail`, `desktop: sidebar`) and adaptive per-route presentations (`push`, `replace`, `detail`, `sheet`, `modal`, `window`, `native`, `external`).
+   - Golden contract test vectors verified identically across Rust, Kotlin, Swift, and PHP.
+
+3. **Zero-Trust, Capability-Scoped Bridge ABI v1**
+   - Pinned origin allowlist (fails closed on unpinned hosts, `javascript:`, `file:`, `data:`).
+   - 256-bit per-session cryptographic nonce verified in constant time.
+   - Strict CSP (`script-src 'self'`, zero `unsafe-eval`, zero inline JS).
+   - Least-privilege capability ACL (`navigation`, `haptics`, `biometrics`, `keychain`, `share`, `qr`, `push`, `device`, `network`, `desktop.tray`, `desktop.window`, `desktop.notifications`).
+
+4. **0 ms SHA-384 Asset Vault**
+   - Bundles CSS/JS assets (such as Zokeibi `v1.4.2`) inside the native binary and verifies integrity with SHA-384 at startup.
+   - Served in-process via `shouldInterceptRequest` (Android), `WKURLSchemeHandler` (Apple), and custom URI scheme protocol (Desktop) with zero network latency and zero white flash.
+
+5. **Pure-Native Escape Hatch (`NativeScreenRegistry`)**
+   - Bind specific routes (`#[NativeScreen('QrLoginScanner')]`) directly to pure Jetpack Compose or SwiftUI views. Ships with built-in `QrLoginScanner`.
+
+6. **Pure PHP 8.5+ Adapter (`packages/php-kongono`, `kongono/kibanno`)**
+   - Attributes: `#[Native(...)]`, `#[NativeTab(...)]`, `#[NativeScreen(...)]`.
+   - Middleware: `KibannoMiddleware` serving `/.well-known/kibanno.json`, `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json`, `/_kibanno/bridge.js`, and normalizing `X-Kibanno-Platform`, `X-Kibanno-Form-Factor`, `X-Kibanno-Chrome` headers.
+   - Unified Push (`Kongono\Kibanno\Push`): Pure PHP 8.5 zero-SDK `UnifiedPushDispatcher` supporting `ApnsDriver` (ES256 HTTP/2), `FcmDriver` (RS256 HTTP v1), and `WebPushDriver` (VAPID ES256 + SSRF guard + automatic `410` unregister receipts).
+
+## CLI Commands (`kibanno`)
+
+- `kibanno init --url https://app.example.com/` — Scaffold a Protocol v1 `kibanno.json`.
+- `kibanno vault-hash --url-path /assets/app.css public/assets/app.css` — Generate SHA-384 Asset Vault entries.
+- `kibanno doctor --manifest kibanno.json [--live]` — Verify toolchains, manifest schema, SHA-384 hashes, and live CSP.
+- `kibanno prove --manifest kibanno.json [--live]` — Run automated security & adaptive routing proof gates.
+- `kibanno dev --target desktop|android|ios --manifest kibanno.json` — Sync assets & launch/build native shells.
+- `kibanno build --target desktop|android|ios --manifest kibanno.json` — Build release shell artifacts.

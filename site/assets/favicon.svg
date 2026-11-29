@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="kbn-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e2238"/>
+      <stop offset="100%" stop-color="#0b1020"/>
+    </linearGradient>
+    <linearGradient id="kbn-accent" x1="34" y1="16" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#kbn-bg)" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5"/>
+  <!-- Architectural foundation plinth (基盤) + geometric K -->
+  <rect x="17" y="17" width="7" height="30" rx="1.5" fill="#f8fafc"/>
+  <path d="M26 32L41 17H48.5L33.5 32L49 47H41.2L26 32Z" fill="#f8fafc"/>
+  <rect x="41.5" y="17" width="6.5" height="6.5" rx="1.5" fill="url(#kbn-accent)"/>
+</svg>

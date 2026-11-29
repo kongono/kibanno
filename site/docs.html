@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-zokeibi-theme="sumi" data-zokeibi-radius="default" data-z-density="default">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation — Kibanno (基盤の) Protocol v1 &amp; Native Shells</title>
+  <meta name="description" content="Complete developer guide for Kibanno: CLI commands, Protocol v1 manifest schema, Kongono PHP 8.5 attributes, 0 ms SHA-384 Asset Vault, Zero-Trust Bridge ABI, Pure-Native Escape Hatches, Unified Push, and Desktop Local Sidecar.">
+  <link rel="canonical" href="https://kibanno.com/docs.html">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/zokeibi.min.css">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="alternate" type="text/markdown" title="Kibanno LLM Documentation Index" href="/llms.txt">
+</head>
+<body>
+  <header class="kb-topbar">
+    <div class="kb-topbar-inner">
+      <a class="kb-brand" href="/">
+        <img src="/assets/favicon.svg" width="26" height="26" alt="Kibanno emblem">
+        <span>Kibanno</span>
+        <span class="kb-brand-kanji">基盤の</span>
+        <span class="z-badge">Docs</span>
+      </a>
+      <nav class="kb-nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/docs.html" class="is-current"><strong>Docs</strong></a>
+        <a href="https://kongono.com" target="_blank" rel="noopener">Kongono &rarr;</a>
+        <a href="https://zokeibi.com" target="_blank" rel="noopener">Zokeibi &rarr;</a>
+        <a href="https://discord.gg/SXWjgBGwrZ" target="_blank" rel="noopener">Discord</a>
+        <a href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">GitHub</a>
+        <a href="/llms.txt">llms.txt</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="kb-container kb-docs-layout">
+    <aside class="kb-docs-aside" aria-label="Documentation sections">
+      <div class="kb-docs-aside-title">Getting Started</div>
+      <a href="#quickstart">Quickstart &amp; CLI</a>
+      <a href="#mobile-only">Mobile-Only vs Multi-Platform</a>
+      <a href="#protocol">Protocol v1 Manifest</a>
+
+      <div class="kb-docs-aside-title">Native Integration</div>
+      <a href="#php-adapter">Kongono PHP 8.5 Adapter</a>
+      <a href="#vault">0 ms SHA-384 Asset Vault</a>
+      <a href="#bridge">Zero-Trust Bridge ABI</a>
+      <a href="#escape-hatch">Native Escape Hatches</a>
+
+      <div class="kb-docs-aside-title">Production</div>
+      <a href="#unified-push">Unified Push (APNs/FCM/Web)</a>
+      <a href="#sidecar">Desktop Local Sidecar</a>
+      <a href="#release">App Store &amp; Play Checklist</a>
+    </aside>
+
+    <article class="kb-docs-article">
+      <section class="kb-doc-block" id="quickstart">
+        <span class="z-badge z-badge-primary">Kibanno Protocol v1</span>
+        <h2>Quickstart &amp; CLI Reference</h2>
+        <p>Clone <a href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">github.com/kongono/kibanno</a> and run the single-binary Rust <code>kibanno</code> CLI to scaffold, validate, prove, and launch native Desktop, Android, and Apple shells.</p>
+<pre class="kb-pre"><code># 1. Scaffold a Protocol v1 manifest for your existing app
+cargo run -p kibanno-cli -- init --url https://yourapp.com/
+
+# 2. Generate SHA-384 entries for assets bundled in the 0 ms Vault
+cargo run -p kibanno-cli -- vault-hash --url-path /assets/zokeibi.min.css public/assets/zokeibi.min.css
+
+# 3. Verify toolchains, SHA-384 vault digests, and live CSP headers
+cargo run -p kibanno-cli -- doctor --manifest kibanno.json --live
+
+# 4. Run automated security &amp; adaptive routing proofs
+cargo run -p kibanno-cli -- prove --manifest kibanno.json --live
+
+# 5. Launch or build native shells
+cargo run -p kibanno-cli -- dev --target desktop --manifest kibanno.json
+cargo run -p kibanno-cli -- dev --target android --manifest kibanno.json
+cargo run -p kibanno-cli -- dev --target ios     --manifest kibanno.json</code></pre>
+      </section>
+
+      <section class="kb-doc-block" id="mobile-only">
+        <h2>Mobile-Only, Desktop-Only, or Full Ecosystem</h2>
+        <p>You do not have to ship every platform. Kibanno adapts cleanly to how your product is distributed:</p>
+        <div class="kb-grid-2 kb-spacer-sm">
+          <div class="z-card z-stack-sm">
+            <h3 class="z-card-title">Mobile-Only (iOS + Android)</h3>
+            <p class="kb-muted-sm">Deploy your server backend in the cloud and build only <code>shells/android</code> and <code>shells/apple</code>. Use <code>$request->getAttribute('kibanno.native')</code> so regular desktop browser visitors see a clean App Store / Google Play download page while mobile app users get the full app.</p>
+          </div>
+          <div class="z-card z-stack-sm">
+            <h3 class="z-card-title">Desktop-Only (Local-First)</h3>
+            <p class="kb-muted-sm">Enable <code>desktop.sidecar</code> in <code>kibanno.json</code> to embed a local loopback-pinned FrankenPHP or PHP server inside a 5–12 MB Tauri v2 binary—ideal for offline-first desktop utilities and developer tools.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="kb-doc-block" id="protocol">
+        <h2>Protocol v1 Manifest (<code>/.well-known/kibanno.json</code>)</h2>
+        <p>The Protocol v1 schema (<code>spec/kibanno.schema.json</code>) is 100% backend-agnostic. Every shell parses and validates the exact same JSON contract:</p>
+        <ul class="kb-shell-list">
+          <li><strong><code>origins</code></strong>: Explicit HTTPS origins (or loopback <code>127.0.0.1</code> for local dev). All other URLs fail closed and escape to the OS browser / Custom Tabs.</li>
+          <li><strong><code>capabilities</code></strong>: Least-privilege ACL governing what the JS bridge can call (<code>navigation</code>, <code>haptics</code>, <code>biometrics</code>, <code>keychain</code>, <code>share</code>, <code>qr</code>, <code>push</code>, <code>device</code>, <code>network</code>, <code>desktop.tray</code>, <code>desktop.window</code>, <code>desktop.notifications</code>).</li>
+          <li><strong><code>navigation</code></strong>: Declares native primary tabs (<code>phone: "bottom_tabs"</code>, <code>tablet: "rail"</code>, <code>desktop: "sidebar"</code>).</li>
+          <li><strong><code>routes</code></strong>: Maps URL patterns (and optional <code>host</code> bindings like <code>bbl.to</code>) to per-form-factor presentations: <code>push</code>, <code>replace</code>, <code>detail</code>, <code>sheet</code>, <code>modal</code>, <code>window</code>, <code>native</code>, or <code>external</code>.</li>
+        </ul>
+      </section>
+
+      <section class="kb-doc-block" id="php-adapter">
+        <h2>Kongono PHP 8.5 Adapter (<code>kongono/kibanno</code>)</h2>
+        <p>Mount <code>KibannoMiddleware</code> once in your Kongono entrypoint. It automatically exports <code>/.well-known/kibanno.json</code>, <code>/.well-known/apple-app-site-association</code>, <code>/.well-known/assetlinks.json</code>, and <code>/_kibanno/bridge.js</code> directly from your controller attributes, while normalizing client hint headers and setting <code>Vary: X-Kibanno-Chrome</code>.</p>
+<pre class="kb-pre"><code>$config = new KibannoConfig(
+    appId: 'com.bidbylink.app',
+    appName: 'BidByLink',
+    startUrl: 'https://bidbylink.com/',
+    origins: ['https://bidbylink.com', 'https://bbl.to'],
+    capabilities: ['navigation', 'haptics', 'biometrics', 'keychain', 'share', 'qr', 'device', 'network'],
+    appleTeamId: 'ABCDE12345',
+    deepLinkPaths: ['/lots/*', '/*'],
+);
+
+$app->middleware(new KibannoMiddleware($config, $app->router()));</code></pre>
+        <p>Pair with <strong>Zokeibi v1.4.2+</strong> to automatically hide web headers via <code>.z-web-only</code> when <code>html[data-kibanno-chrome="native"]</code> is active and pad notches via <code>.z-safe-pad</code>.</p>
+      </section>
+
+      <section class="kb-doc-block" id="vault">
+        <h2>0 ms SHA-384 Asset Vault</h2>
+        <p>Running <code>kibanno dev --target android</code> or <code>--target ios</code> verifies every asset listed in <code>vault.assets</code> against its SHA-384 digest and copies it directly into the native bundle. At runtime, requests for those URL paths are served in-process from memory/assets with zero network latency and zero white flash.</p>
+      </section>
+
+      <section class="kb-doc-block" id="bridge">
+        <h2>Zero-Trust Bridge ABI v1</h2>
+        <p>Include <code>&lt;script src="/_kibanno/bridge.js" defer&gt;&lt;/script&gt;</code> under strict <code>script-src 'self'</code> CSP. The runtime automatically falls back gracefully in regular web browsers while unlocking verified native capabilities inside Kibanno shells:</p>
+<pre class="kb-pre"><code>// Declarative HTML hooks (zero inline JS)
+&lt;button data-kbn-haptic="medium"&gt;Bid Now&lt;/button&gt;
+&lt;button data-kbn-share="https://bbl.to/kbn42" data-kbn-share-title="kibanno.dev"&gt;Share&lt;/button&gt;
+&lt;button data-kbn-notify="Auction ends in 2m" data-kbn-notify-title="BidByLink"&gt;Alert&lt;/button&gt;
+
+// Promise API
+const info = await window.Kibanno.deviceInfo();
+await window.Kibanno.keychainSet("refresh_token", secret);
+const { found, value } = await window.Kibanno.keychainGet("refresh_token");
+await window.Kibanno.call("navigation", "dismiss");</code></pre>
+      </section>
+
+      <section class="kb-doc-block" id="escape-hatch">
+        <h2>Pure-Native Escape Hatches (<code>NativeScreenRegistry</code>)</h2>
+        <p>When a specific route demands pure Jetpack Compose or SwiftUI—such as a camera barcode/QR scanner, AR view, or custom drawing canvas—annotate the route with <code>#[NativeScreen('QrLoginScanner')]</code>. Both <code>shells/android</code> and <code>shells/apple</code> resolve the screen name from <code>NativeScreenRegistry</code> without reloading the WebView.</p>
+      </section>
+
+      <section class="kb-doc-block" id="unified-push">
+        <h2>Pure PHP 8.5 Unified Push</h2>
+        <p><code>Kongono\Kibanno\Push\UnifiedPushDispatcher</code> delivers push notifications across iOS, Android, and Web with zero third-party SDKs:</p>
+        <ul class="kb-shell-list">
+          <li><strong>APNs (<code>ApnsDriver</code>)</strong>: Native ES256 JWT signing + HTTP/2 delivery.</li>
+          <li><strong>FCM (<code>FcmDriver</code>)</strong>: Native RS256 OAuth2 service-account token exchange + HTTP v1 API.</li>
+          <li><strong>Web Push (<code>WebPushDriver</code>)</strong>: RFC 8292 VAPID ES256 headers with built-in SSRF private-IP protection.</li>
+          <li>Every receipt exposes <code>$receipt->shouldUnregister</code> on HTTP <code>410</code> / <code>UNREGISTERED</code> so stale tokens are pruned automatically.</li>
+        </ul>
+      </section>
+
+      <section class="kb-doc-block" id="sidecar">
+        <h2>Desktop Local Sidecar</h2>
+        <p>Add <code>desktop.sidecar</code> to run a bundled FrankenPHP or PHP server strictly on <code>127.0.0.1</code> inside Kibanno Desktop. The Rust supervisor avoids shell spawning, waits for <code>health_path</code> to return HTTP 200 without PHP fatal errors, injects the bound loopback origin into <code>OriginPolicy</code>, and kills the child process cleanly when the window exits.</p>
+      </section>
+
+      <section class="kb-doc-block" id="release">
+        <h2>Production Store Release Checklist</h2>
+        <ul class="kb-shell-list">
+          <li>Switch all <code>origins</code> and <code>start_url</code> from <code>http://127.0.0.1</code> to production <code>https://</code> domains.</li>
+          <li>Populate <code>deep_links.apple_team_id</code> and <code>deep_links.android_sha256_fingerprints</code> for verified Universal Links &amp; App Links.</li>
+          <li>Run <code>kibanno prove --manifest kibanno.json --live</code> in CI and verify all 4 security pillars + SHA-384 vault hashes pass.</li>
+          <li>Configure Android signing keystore in <code>shells/android/app/build.gradle.kts</code> and Apple signing team in <code>shells/apple/App/project.yml</code>.</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+
+  <footer class="kb-footer">
+    <div class="kb-container kb-footer-inner">
+      <div>
+        <strong>Kibanno (基盤の)</strong> · MIT License · Part of the <a href="https://kongono.com" target="_blank" rel="noopener">Kongono</a> ecosystem.
+      </div>
+      <div class="kb-footer-links">
+        <a href="/">Home</a>
+        <a href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://kongono.com" target="_blank" rel="noopener">Kongono</a>
+        <a href="https://zokeibi.com" target="_blank" rel="noopener">Zokeibi</a>
+        <a href="https://discord.gg/SXWjgBGwrZ" target="_blank" rel="noopener">Discord</a>
+        <a href="/llms.txt">llms.txt</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/zokeibi-runtime.js" defer></script>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

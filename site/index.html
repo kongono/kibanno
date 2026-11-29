@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en" data-zokeibi-theme="sumi" data-zokeibi-radius="default" data-z-density="default">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kibanno (基盤の) — Zero-Legacy Native Shell Framework for Phone, Tablet &amp; Desktop</title>
+  <meta name="description" content="Kibanno (基盤の): Build once on the server, ship real native apps for iPhone, iPad, Android Phone, Android Tablet, Windows, macOS, and Linux. Rust 2024 + Tauri v2, Kotlin 2.1 Compose Adaptive, Swift 6 SwiftUI, 0 ms SHA-384 Asset Vault, Zero-Trust Bridge, and Pure PHP 8.5 Unified Push.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kibanno (基盤の) — One Server Codebase. Native Apps Everywhere.">
+  <meta property="og:description" content="Zero-legacy native shell framework: Rust 2024 + Tauri v2 (~5–12 MB), Kotlin 2.1 Compose Material 3 Adaptive, Swift 6 SwiftUI, 0 ms SHA-384 Asset Vault, and Zero-Trust Bridge ABI v1.">
+  <meta property="og:url" content="https://kibanno.com/">
+  <link rel="canonical" href="https://kibanno.com/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Kibanno (基盤の) — Zero-Legacy Native Shell Framework">
+  <meta name="twitter:description" content="One server codebase, real native apps on iOS, iPadOS, Android Phone &amp; Tablet, Windows, macOS, and Linux. Zero Electron. Zero-Trust Bridge.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/zokeibi.min.css">
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="alternate" type="text/markdown" title="Kibanno LLM Documentation Index" href="/llms.txt">
+</head>
+<body>
+  <header class="kb-topbar">
+    <div class="kb-topbar-inner">
+      <a class="kb-brand" href="/">
+        <img src="/assets/favicon.svg" width="26" height="26" alt="Kibanno emblem">
+        <span>Kibanno</span>
+        <span class="kb-brand-kanji">基盤の</span>
+        <span class="z-badge">Protocol v1</span>
+      </a>
+      <nav class="kb-nav" aria-label="Primary">
+        <a href="#simulator"><strong>Live Simulator</strong></a>
+        <a href="#shells">Native Shells</a>
+        <a href="#code">Code</a>
+        <a href="#security">Zero-Trust</a>
+        <a href="#compare">Compare</a>
+        <a href="/docs.html"><strong>Docs</strong></a>
+        <a href="https://kongono.com" target="_blank" rel="noopener">Kongono &rarr;</a>
+        <a href="https://zokeibi.com" target="_blank" rel="noopener">Zokeibi &rarr;</a>
+        <a href="https://discord.gg/SXWjgBGwrZ" target="_blank" rel="noopener">Discord</a>
+        <a href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">GitHub</a>
+        <a href="/llms.txt">llms.txt</a>
+        <button type="button" class="z-btn z-btn-outline z-btn-sm" data-z-open="#site-cmdk" aria-haspopup="dialog" aria-controls="site-cmdk">
+          <span>Jump</span>
+          <kbd class="z-kbd">⌘K</kbd>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="kb-hero">
+      <div class="kb-container">
+        <div class="kb-kicker">基盤の · Rust 2024 · Kotlin 2.1 · Swift 6 · PHP 8.5 · Zero Electron · MIT</div>
+        <h1>One Server Codebase. <span class="kb-hero-accent">Native Apps Everywhere.</span></h1>
+        <p class="kb-lead">
+          <strong>Kibanno</strong> wraps any web application in real, zero-legacy native shells for <strong>iPhone, iPad, Android Phone, Android Tablet, Windows, macOS, and Linux</strong>. Ship genuine OS tabs, split views, bottom sheets, biometrics, hardware keychains, unified push, and <strong>0 ms SHA-384 bundled assets</strong> — with first-class <strong>Kongono PHP 8.5</strong> &amp; <strong>Zokeibi</strong> attributes, or any backend via open <strong>Protocol v1</strong>.
+        </p>
+
+        <div class="kb-install">
+          <span class="kb-install-prompt">$</span>
+          <code>kibanno init --url https://yourapp.com/ &amp;&amp; kibanno prove --live</code>
+          <button type="button" class="z-btn z-btn-outline z-btn-sm" data-copy-cmd="kibanno init --url https://yourapp.com/ && kibanno prove --live">Copy</button>
+        </div>
+
+        <div class="kb-cta-row">
+          <a class="z-btn z-btn-primary" href="/docs.html">Read the Docs &rarr;</a>
+          <a class="z-btn z-btn-emerald" href="#simulator">Try Adaptive Shell Simulator</a>
+          <a class="z-btn z-btn-outline" href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">Star on GitHub</a>
+          <a class="z-btn z-btn-ghost" href="/docs.html#mobile-only">Mobile-Only? Works Too &rarr;</a>
+        </div>
+
+        <div class="kb-stats">
+          <div class="kb-stat">
+            <div class="kb-stat-num">5–12 MB</div>
+            <div class="kb-stat-lbl">Desktop Binary (Rust + Tauri v2, Zero Electron)</div>
+          </div>
+          <div class="kb-stat">
+            <div class="kb-stat-num">0 ms</div>
+            <div class="kb-stat-lbl">SHA-384 Embedded Asset Vault Loads</div>
+          </div>
+          <div class="kb-stat">
+            <div class="kb-stat-num">3 Native Shells</div>
+            <div class="kb-stat-lbl">Rust 2024 · Kotlin 2.1 Compose · Swift 6 SwiftUI</div>
+          </div>
+          <div class="kb-stat">
+            <div class="kb-stat-num">256-bit</div>
+            <div class="kb-stat-lbl">Constant-Time Session Nonce &amp; Origin Pinning</div>
+          </div>
+          <div class="kb-stat">
+            <div class="kb-stat-num">9 / 9 CI</div>
+            <div class="kb-stat-lbl">Linux · Windows · macOS · Android · iOS Simulator</div>
+          </div>
+        </div>
+
+        <div class="kb-theme-bar" role="region" aria-label="Live Zokeibi OKLCH theme and radius controls">
+          <div class="kb-theme-group">
+            <span class="kb-theme-label">OKLCH Theme</span>
+            <button type="button" class="kb-pill is-active" data-set-theme="sumi" aria-pressed="true">Sumi</button>
+            <button type="button" class="kb-pill" data-set-theme="washi" aria-pressed="false">Washi Light</button>
+            <button type="button" class="kb-pill" data-set-theme="indigo" aria-pressed="false">Indigo</button>
+            <button type="button" class="kb-pill" data-set-theme="matcha" aria-pressed="false">Matcha</button>
+            <button type="button" class="kb-pill" data-set-theme="kintsugi" aria-pressed="false">Kintsugi</button>
+          </div>
+          <div class="kb-theme-group">
+            <span class="kb-theme-label">Radius</span>
+            <button type="button" class="kb-pill" data-set-radius="sharp" aria-pressed="false">Sharp</button>
+            <button type="button" class="kb-pill is-active" data-set-radius="default" aria-pressed="true">Default</button>
+            <button type="button" class="kb-pill" data-set-radius="rounded" aria-pressed="false">Rounded</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Interactive Adaptive Shell Simulator -->
+    <section class="kb-section" id="simulator">
+      <div class="kb-container">
+        <div class="kb-section-head">
+          <h2>See One HTML App Morph Across Phone, Tablet &amp; Desktop</h2>
+          <p>Toggle form factors below to experience how Kibanno's <strong>RouteResolver</strong> turns the exact same server routes (from our real <code>examples/bidbylink</code> app) into native bottom tabs, tablet master-detail split view, desktop sidebar + OS menu bar, bottom sheets, and pure-native escape hatches.</p>
+        </div>
+
+        <div class="kb-sim-toolbar">
+          <div class="kb-sim-modes" role="group" aria-label="Target device form factor">
+            <button type="button" class="kb-sim-mode-btn is-active" data-sim-mode="phone" aria-pressed="true">Phone (iOS / Android)</button>
+            <button type="button" class="kb-sim-mode-btn" data-sim-mode="tablet" aria-pressed="false">Tablet (iPad / Android)</button>
+            <button type="button" class="kb-sim-mode-btn" data-sim-mode="desktop" aria-pressed="false">Desktop (Win / Mac / Linux)</button>
+          </div>
+          <span class="z-badge z-badge-emerald" id="kb-sim-header-hint">X-Kibanno-Platform: android · Form-Factor: phone · Chrome: native</span>
+        </div>
+
+        <div class="kb-sim-stage">
+          <div class="kb-device-wrap">
+            <div class="kb-device" id="kb-sim-device" data-sim-device="phone">
+              <div class="kb-device-chrome-top">
+                <div class="z-row">
+                  <span class="kb-win-dots" aria-hidden="true">
+                    <span class="kb-dot kb-dot-r"></span>
+                    <span class="kb-dot kb-dot-y"></span>
+                    <span class="kb-dot kb-dot-g"></span>
+                  </span>
+                  <button type="button" class="z-btn z-btn-ghost z-btn-sm" id="kb-sim-back" hidden>&larr; Back</button>
+                  <strong id="kb-sim-top-title">BidByLink — Auctions</strong>
+                </div>
+                <span class="z-badge z-badge-primary">Vault 0 ms</span>
+              </div>
+
+              <div class="kb-win-menu">
+                <span>BidByLink &nbsp;·&nbsp; Navigate &nbsp;·&nbsp; Window</span>
+                <span>Tray Active · 127.0.0.1:8787</span>
+              </div>
+
+              <div class="kb-device-body">
+                <aside class="kb-sim-rail" aria-label="Native rail or sidebar">
+                  <button type="button" class="kb-rail-btn is-active" data-sim-tab="auctions"><span>Auctions</span><kbd>Ctrl+1</kbd></button>
+                  <button type="button" class="kb-rail-btn" data-sim-tab="watchlist"><span>Watchlist</span><kbd>Ctrl+2</kbd></button>
+                  <button type="button" class="kb-rail-btn" data-sim-tab="activity"><span>Activity</span><kbd>Ctrl+3</kbd></button>
+                  <button type="button" class="kb-rail-btn" data-sim-tab="account"><span>Account</span><kbd>Ctrl+4</kbd></button>
+                </aside>
+
+                <div class="kb-sim-panes" id="kb-sim-panes">
+                  <div class="kb-sim-pane">
+                    <div class="z-between">
+                      <span class="z-badge z-badge-emerald">Live Domain Lots</span>
+                      <button type="button" class="z-btn z-btn-outline z-btn-sm" data-sim-open-qr>QR Sign-In</button>
+                    </div>
+                    <button type="button" class="kb-sim-lot is-selected" data-sim-lot="42">
+                      <div>
+                        <strong>kibanno.dev</strong>
+                        <p class="kb-muted-sm">Popcorn Bidding · 2m 45s</p>
+                      </div>
+                      <span class="kb-sim-price">$4,300</span>
+                    </button>
+                    <button type="button" class="kb-sim-lot" data-sim-lot="43">
+                      <div>
+                        <strong>kongono.io</strong>
+                        <p class="kb-muted-sm">Reserve Met · 14m</p>
+                      </div>
+                      <span class="kb-sim-price">$6,150</span>
+                    </button>
+                    <button type="button" class="kb-sim-lot" data-sim-lot="44">
+                      <div>
+                        <strong>zokeibi.ai</strong>
+                        <p class="kb-muted-sm">No Reserve · 42m</p>
+                      </div>
+                      <span class="kb-sim-price">$3,850</span>
+                    </button>
+                    <p class="kb-muted-sm">Tap any lot to test adaptive <code>push</code> vs <code>detail</code> routing.</p>
+                  </div>
+
+                  <div class="kb-sim-detail" id="kb-sim-detail" hidden>
+                    <span class="z-badge z-badge-primary">Lot Detail Pane</span>
+                    <h3 class="kb-title-sm" id="kb-sim-detail-domain">kibanno.dev</h3>
+                    <div class="kb-stat-num" id="kb-sim-detail-price">$4,300</div>
+                    <p class="kb-muted-sm" id="kb-sim-detail-meta">28 bids · bbl.to/kbn42 · Popcorn Bidding</p>
+                    <div class="z-row">
+                      <button type="button" class="z-btn z-btn-primary z-btn-sm" data-sim-quick-bid>Quick Bid +$50</button>
+                      <button type="button" class="z-btn z-btn-outline z-btn-sm" data-sim-open-sheet>Custom Bid Sheet</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <nav class="kb-sim-bottom-tabs" aria-label="Phone native bottom navigation">
+                <button type="button" class="kb-btab-btn is-active" data-sim-tab="auctions">Auctions</button>
+                <button type="button" class="kb-btab-btn" data-sim-tab="watchlist">Watchlist</button>
+                <button type="button" class="kb-btab-btn" data-sim-tab="activity">Activity</button>
+                <button type="button" class="kb-btab-btn" data-sim-tab="account">Account</button>
+              </nav>
+
+              <div class="kb-sim-sheet-backdrop" id="kb-sim-sheet-backdrop" hidden>
+                <div class="kb-sim-sheet" role="dialog" aria-modal="true" aria-labelledby="kb-sim-sheet-title">
+                  <div class="kb-sim-handle" aria-hidden="true"></div>
+                  <strong id="kb-sim-sheet-title">Native Bottom Sheet</strong>
+                  <p class="kb-muted-sm" id="kb-sim-sheet-body"></p>
+                  <div class="z-row">
+                    <button type="button" class="z-btn z-btn-primary z-btn-sm" data-sim-close-sheet>Dismiss via Bridge</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kb-sim-inspector">
+            <article class="z-card z-stack-sm">
+              <div class="z-card-kicker">Zero-Trust Bridge Inspector</div>
+              <h3 class="z-card-title">Test Native Capabilities</h3>
+              <p class="kb-muted-sm">Every bridge message is verified by <code>BridgeGuard</code> against pinned origins, a 256-bit constant-time session nonce, and declared capability ACLs.</p>
+              <div class="z-row">
+                <button type="button" class="z-btn z-btn-outline z-btn-sm" data-sim-bridge="biometrics">Biometrics</button>
+                <button type="button" class="z-btn z-btn-outline z-btn-sm" data-sim-bridge="keychain">Keychain</button>
+                <button type="button" class="z-btn z-btn-outline z-btn-sm" data-sim-bridge="vault">Vault HIT</button>
+                <button type="button" class="z-btn z-btn-danger z-btn-sm" data-sim-bridge="external">External Escape</button>
+              </div>
+              <pre class="kb-telemetry-log" id="kb-sim-log">[boot] Kibanno Protocol v1 loaded (4 SHA-384 vault assets)
+[boot] OriginPolicy pinned strictly to https://bidbylink.com
+[boot] Ready — switch form factors or tap a lot to inspect routing.</pre>
+            </article>
+
+            <article class="z-card z-stack-sm">
+              <div class="z-card-kicker">Instant Over-the-Air UI Updates</div>
+              <h3 class="z-card-title">Why Server-Driven Native Wins</h3>
+              <p class="kb-muted-sm">Your server renders lightweight HTML while the native shell provides OS chrome, hardware APIs, and 0 ms bundled Zokeibi CSS/JS. Fix a bug or ship a feature in PHP and every phone and desktop updates immediately—no App Store review queue.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Native Shells -->
+    <section class="kb-section kb-section-alt" id="shells">
+      <div class="kb-container">
+        <div class="kb-section-head">
+          <h2>Three Zero-Legacy Native Shells, One Shared Contract</h2>
+          <p>Every shell is written in the platform's modern first-class language and verified against identical golden JSON test vectors in <code>spec/vectors/</code>.</p>
+        </div>
+
+        <div class="kb-grid-3">
+          <article class="z-card">
+            <div class="z-card-kicker">Windows · macOS · Linux</div>
+            <h3 class="z-card-title">Desktop Shell (Rust 2024 + Tauri v2)</h3>
+            <ul class="kb-shell-list">
+              <li><code>#![forbid(unsafe_code)]</code> — 5–12 MB binary using OS WebView (zero Chromium/Electron bloat).</li>
+              <li>Native OS Menu Bar with <code>Cmd/Ctrl+1..9</code> tab shortcuts, System Tray, and OS notifications.</li>
+              <li>Built-in <strong>LocalSidecar</strong> supervisor (<code>local_frankenphp</code> or <code>local_php</code>) strictly pinned to <code>127.0.0.1</code> with deterministic cleanup on exit.</li>
+            </ul>
+          </article>
+
+          <article class="z-card">
+            <div class="z-card-kicker">Android Phone &amp; Tablet</div>
+            <h3 class="z-card-title">Android Shell (Kotlin 2.1 + Compose M3)</h3>
+            <ul class="kb-shell-list">
+              <li>Material 3 Adaptive <code>NavigationSuiteScaffold</code>: bottom tabs on phone ↔ navigation rail &amp; Master-Detail split view on tablet.</li>
+              <li>Native <code>ModalBottomSheet</code>, <code>BackHandler</code>, Pull-to-Refresh, Chrome Custom Tabs, and App Links.</li>
+              <li>Hardware-backed Android Keystore AES-256-GCM, <code>BiometricPrompt</code>, Haptics, and 0 ms <code>shouldInterceptRequest</code> SHA-384 Vault.</li>
+            </ul>
+          </article>
+
+          <article class="z-card">
+            <div class="z-card-kicker">iPhone &amp; iPadOS</div>
+            <h3 class="z-card-title">Apple Shell (Swift 6 + SwiftUI)</h3>
+            <ul class="kb-shell-list">
+              <li>Strict Swift 6 concurrency: native <code>TabView</code> on iPhone ↔ <code>NavigationSplitView</code> on iPadOS.</li>
+              <li><code>WKWebView</code> + custom <code>WKURLSchemeHandler</code> SHA-384 Asset Vault with zero white flash.</li>
+              <li>Apple Keychain, Face ID / Touch ID (<code>LocalAuthentication</code>), <code>SFSafariViewController</code>, Universal Links, and XcodeGen project template.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Tab Code Showcase -->
+    <section class="kb-section" id="code">
+      <div class="kb-container">
+        <div class="kb-section-head">
+          <h2>Declarative From Controller to Native Chrome</h2>
+          <p>Annotate your Kongono PHP 8.5 controllers with zero-boilerplate attributes, or author a standalone <code>kibanno.json</code> manifest for Rails, Django, Go, Rust, or Node.</p>
+        </div>
+
+        <div class="kb-code-shell">
+          <div class="kb-code-tabs">
+            <div class="kb-code-tab-list" role="tablist" aria-label="Kibanno code examples">
+              <button type="button" class="kb-tab-btn is-active" role="tab" aria-selected="true" data-code-tab="php">PHP 8.5 Attributes</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="manifest">kibanno.json</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="bridge">Zero-Trust Bridge</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="vault">0 ms Asset Vault</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="push">Unified Push</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="sidecar">Local Sidecar</button>
+            </div>
+            <button type="button" class="z-btn z-btn-outline z-btn-sm" data-copy-active-code>Copy</button>
+          </div>
+
+<pre class="kb-code-panel" data-code-panel="php"><code>&lt;?php
+
+declare(strict_types=1);
+
+use Kongono\Http\Routing\{Domain, Get};
+use Kongono\Kibanno\Attributes\{Native, NativeScreen, NativeTab};
+
+final readonly class BidByLinkController
+{
+    #[Get('/', name: 'auctions.index')]
+    #[NativeTab(id: 'auctions', label: 'Auctions', icon: 'gavel', order: 1)]
+    public function index(): Response { /* ... */ }
+
+    #[Get('/lots/{id:[0-9]+}', name: 'lots.show')]
+    #[Native(phone: 'push', tablet: 'detail', desktop: 'detail', title: 'Auction Lot')]
+    public function showLot(string $id): Response { /* ... */ }
+
+    #[Get('/lots/{id:[0-9]+}/bid', name: 'lots.bid_sheet')]
+    #[Native(phone: 'sheet', tablet: 'modal', desktop: 'modal', title: 'Place Custom Bid')]
+    public function bidSheet(string $id): Response { /* ... */ }
+
+    #[Get('/scan-login', name: 'auth.qr')]
+    #[NativeScreen(name: 'QrLoginScanner', title: 'Approve Sign-In')]
+    public function scanLogin(): Response { /* Pure SwiftUI / Compose view */ }
+
+    #[Domain('bbl.to')]
+    #[Get('/{code}', name: 'short.resolve')]
+    #[Native(phone: 'push', tablet: 'detail', desktop: 'replace')]
+    public function shortLink(string $code): Response { /* ... */ }
+}</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="manifest" hidden><code>{
+  "protocol": 1,
+  "app": {
+    "id": "com.bidbylink.app",
+    "name": "BidByLink",
+    "version": "1.0.0",
+    "start_url": "https://bidbylink.com/"
+  },
+  "origins": ["https://bidbylink.com", "https://bbl.to"],
+  "capabilities": [
+    "navigation", "haptics", "biometrics", "keychain",
+    "share", "qr", "device", "network",
+    "desktop.tray", "desktop.window", "desktop.notifications"
+  ],
+  "navigation": {
+    "phone": "bottom_tabs",
+    "tablet": "rail",
+    "desktop": "sidebar",
+    "tabs": [
+      { "id": "auctions", "label": "Auctions", "path": "/", "icon": "gavel" },
+      { "id": "watchlist", "label": "Watchlist", "path": "/watchlist", "icon": "bookmark" },
+      { "id": "activity", "label": "Activity", "path": "/activity", "icon": "bell" },
+      { "id": "account", "label": "Account", "path": "/account", "icon": "user" }
+    ]
+  },
+  "routes": [
+    { "pattern": "/lots/{id}/bid", "phone": "sheet", "tablet": "modal", "desktop": "modal" },
+    { "pattern": "/lots/{id}", "phone": "push", "tablet": "detail", "desktop": "detail" },
+    { "pattern": "/scan-login", "phone": "native", "tablet": "native", "desktop": "modal", "native_screen": "QrLoginScanner" }
+  ]
+}</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="bridge" hidden><code>&lt;!-- 1. Zero-JS declarative attributes powered by /_kibanno/bridge.js (strict CSP) --&gt;
+&lt;button data-kbn-haptic="heavy"&gt;Place Bid&lt;/button&gt;
+&lt;button data-kbn-share="https://bbl.to/kbn42" data-kbn-share-title="kibanno.dev"&gt;Share&lt;/button&gt;
+&lt;a href="https://zokeibi.com" data-kbn-nav="open_external"&gt;External Link&lt;/a&gt;
+
+// 2. Programmatic Promise API (automatically signs every call with 256-bit session nonce)
+const verified = await window.Kibanno.call("biometrics", "verify", {
+  reason: "Confirm high-value bid"
+});
+
+await window.Kibanno.keychainSet("session_token", token);
+await window.Kibanno.call("navigation", "dismiss"); // Closes native sheet &amp; refreshes parent</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="vault" hidden><code># Stamp CSS/JS assets with SHA-384 integrity digests
+$ kibanno vault-hash --url-path /assets/zokeibi.min.css public/assets/zokeibi.min.css
+{
+  "url_path": "/assets/zokeibi.min.css",
+  "local_file": "public/assets/zokeibi.min.css",
+  "sha384": "sha384-o4AosAknb0aQbVlvRyls7ywF0eiFxtGoZ6DpO9Bb+BX63EWDfFZi1CWHPsX90atK",
+  "content_type": "text/css; charset=utf-8"
+}
+
+# Verify hashes + origin pinning + zero-trust bridge + live CSP before shipping
+$ kibanno prove --manifest kibanno.json --live
+  [PASS] proof.manifest           strict Protocol v1 invariants verified
+  [PASS] proof.origin_pinning     all unpinned, javascript:, file:, and data: URLs fail closed
+  [PASS] proof.zero_trust_bridge  bridge guard rejects unpinned origins, forged nonces, and undeclared actions
+  [PASS] proof.vault_sri          4 asset(s) passed SHA-384 verification</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="push" hidden><code>&lt;?php
+
+declare(strict_types=1);
+
+use Kongono\Kibanno\Push\{
+    ApnsDriver, FcmDriver, PushDevice, PushMessage, PushPlatform,
+    UnifiedPushDispatcher, WebPushDriver
+};
+
+// Pure PHP 8.5+ zero-SDK push delivery (ES256 APNs HTTP/2, RS256 FCM HTTP v1, VAPID Web Push)
+$dispatcher = new UnifiedPushDispatcher(
+    apns: new ApnsDriver($teamId, $keyId, $p8PrivateKey, 'com.bidbylink.app'),
+    fcm: new FcmDriver($projectId, $serviceAccountJson),
+    webPush: new WebPushDriver('mailto:ops@bidbylink.com', $vapidPublic, $vapidPrivate),
+);
+
+$receipts = $dispatcher->sendMany($userDevices, new PushMessage(
+    title: 'Outbid on kibanno.dev!',
+    body: 'New bid $4,350 — 2 minutes left (Popcorn Bidding).',
+    url: '/lots/42',
+));
+
+// Automatically flags expired 410/Unregistered tokens for cleanup
+foreach ($receipts as $r) {
+    if ($r->shouldUnregister) { $repo->revokeToken($r->token); }
+}</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="sidecar" hidden><code>// Desktop-only or local-first offline mode: bundle FrankenPHP or PHP inside Kibanno Desktop.
+// Strictly binds loopback 127.0.0.1 (never 0.0.0.0) and kills child deterministically on exit.
+{
+  "desktop": {
+    "width": 1240,
+    "height": 820,
+    "tray": true,
+    "single_instance": true,
+    "sidecar": {
+      "mode": "local_frankenphp",
+      "docroot": "public",
+      "router_script": "public/index.php",
+      "port": 0,
+      "health_path": "/.well-known/kibanno.json"
+    }
+  }
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zero-Trust Security Architecture -->
+    <section class="kb-section kb-section-alt" id="security">
+      <div class="kb-container">
+        <div class="kb-section-head">
+          <h2>Zero-Trust by Construction — Not Bolted On</h2>
+          <p>Traditional hybrid frameworks hand full native APIs to any JavaScript loaded inside a WebView. Kibanno enforces defense-in-depth at every boundary and proves it with <code>kibanno prove</code>.</p>
+        </div>
+
+        <div class="kb-grid-2">
+          <article class="z-card z-stack-sm">
+            <span class="z-badge z-badge-primary">1 · Fail-Closed Origin Pinning</span>
+            <h3 class="z-card-title">Authoritative Native URL Verification</h3>
+            <p class="kb-muted-sm">Every bridge call reads the WebView's real native URL on the OS UI thread. Unpinned domains, <code>javascript:</code>, <code>file:</code>, and <code>data:</code> URLs are rejected immediately; external links open outside the app in Chrome Custom Tabs / <code>SFSafariViewController</code> / OS browser.</p>
+          </article>
+
+          <article class="z-card z-stack-sm">
+            <span class="z-badge z-badge-emerald">2 · 256-Bit Constant-Time Nonce</span>
+            <h3 class="z-card-title">Capability-Scoped Bridge ACL</h3>
+            <p class="kb-muted-sm">On launch, the shell generates a fresh 256-bit CSPRNG session nonce injected strictly on pinned origins. Every request must present a matching nonce (verified in constant time) and call only capabilities explicitly declared in <code>kibanno.json</code>.</p>
+          </article>
+
+          <article class="z-card z-stack-sm">
+            <span class="z-badge z-badge-blue">3 · Hardware Keystore &amp; Strict CSP</span>
+            <h3 class="z-card-title">Zero Inline JS, Hardware-Encrypted Secrets</h3>
+            <p class="kb-muted-sm"><code>/_kibanno/bridge.js</code> runs under strict <code>script-src 'self'</code> with zero <code>eval</code>. Tokens stored via the keychain bridge live in Android Keystore (AES-256-GCM), Apple Keychain, or OS Credential Manager—never <code>localStorage</code>.</p>
+          </article>
+
+          <article class="z-card z-stack-sm">
+            <span class="z-badge z-badge-amber">4 · SHA-384 Tamper-Proof Vault</span>
+            <h3 class="z-card-title">Verified Before First Paint</h3>
+            <p class="kb-muted-sm">Embedded CSS and JS assets are verified against their manifest SHA-384 digest at boot. Any tampered or mismatched asset fails fast rather than silently executing untrusted code.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest Comparison -->
+    <section class="kb-section" id="compare">
+      <div class="kb-container">
+        <div class="kb-section-head">
+          <h2>Honest Comparison: When Kibanno Shines</h2>
+          <p>Kibanno is purpose-built for server-backed applications—whether you ship <strong>Mobile-only</strong>, <strong>Desktop-only</strong>, or <strong>Web + Mobile + Desktop</strong>. For pure offline 3D games or heavy local media editors, native Swift/Kotlin or Flutter remains the better tool.</p>
+        </div>
+
+        <div class="kb-table-wrap">
+          <table class="kb-table">
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Kibanno (Protocol v1)</th>
+                <th>Electron</th>
+                <th>React Native / Flutter</th>
+                <th>PWA / Basic Wrapper</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Desktop Binary Size</strong></td>
+                <td>5–12 MB (Rust + Tauri v2)</td>
+                <td>120–250 MB+ (Chromium)</td>
+                <td>35–90 MB</td>
+                <td>Browser tab only</td>
+              </tr>
+              <tr>
+                <td><strong>Adaptive Native Chrome</strong></td>
+                <td>Real OS Bottom Tabs, Tablet Split View, Desktop Menu &amp; Tray</td>
+                <td>Web HTML menu bars</td>
+                <td>Custom per-platform rebuild</td>
+                <td>None (web nav bars)</td>
+              </tr>
+              <tr>
+                <td><strong>UI Updates Without Store Delay</strong></td>
+                <td>Instant server deploy</td>
+                <td>Full app re-download</td>
+                <td>App Store / Play review (2–5d)</td>
+                <td>Instant</td>
+              </tr>
+              <tr>
+                <td><strong>Hardware Security &amp; Bridge</strong></td>
+                <td>Pinned origins + 256-bit nonce + Hardware Keystore/Keychain</td>
+                <td>Node IPC (often broad)</td>
+                <td>Native SDKs</td>
+                <td>No Keychain / limited biometrics</td>
+              </tr>
+              <tr>
+                <td><strong>Pure-Native Escape Hatch</strong></td>
+                <td>Built-in <code>NativeScreenRegistry</code> (Compose / SwiftUI)</td>
+                <td>Native C++ addons</td>
+                <td>Native modules</td>
+                <td>Not available</td>
+              </tr>
+              <tr>
+                <td><strong>Best Fit</strong></td>
+                <td>Server-backed SaaS, marketplaces, internal tools, mobile-only or full multi-platform</td>
+                <td>Heavy IDE / local Chromium tools</td>
+                <td>Pure offline apps, 60fps games, custom AR/3D</td>
+                <td>Content sites</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- The Kongono Ecosystem Trinity -->
+    <section class="kb-section kb-section-alt" id="ecosystem">
+      <div class="kb-container">
+        <div class="kb-section-head">
+          <h2>Completing the Zero-Legacy Trinity</h2>
+          <p>Use Kibanno standalone with any backend stack, or pair it with <strong>Kongono</strong> and <strong>Zokeibi</strong> for a complete zero-npm, zero-Symfony, end-to-end verified stack.</p>
+        </div>
+
+        <div class="kb-trinity">
+          <article class="z-card kb-trinity-card">
+            <span class="z-badge">Backend · PHP 8.5+</span>
+            <h3 class="z-card-title">Kongono (今後の)</h3>
+            <p class="kb-muted-sm">Zero-legacy PHP 8.5+ framework with zero Symfony packages, domain/host routing, <code>kongo prove</code> certificates, Live 2.5, and 26-tool MCP.</p>
+            <div class="kb-spacer-sm">
+              <a class="z-btn z-btn-outline z-btn-sm" href="https://kongono.com" target="_blank" rel="noopener">Visit kongono.com &rarr;</a>
+            </div>
+          </article>
+
+          <article class="z-card kb-trinity-card">
+            <span class="z-badge z-badge-emerald">UI · 0 npm · 12 KB Gzip</span>
+            <h3 class="z-card-title">Zokeibi (造形美)</h3>
+            <p class="kb-muted-sm">63 accessible OKLCH components, strict CSP, and built-in Kibanno native chrome hooks (<code>.z-web-only</code>, <code>.z-safe-pad</code>, touch polish).</p>
+            <div class="kb-spacer-sm">
+              <a class="z-btn z-btn-outline z-btn-sm" href="https://zokeibi.com" target="_blank" rel="noopener">Visit zokeibi.com &rarr;</a>
+            </div>
+          </article>
+
+          <article class="z-card kb-trinity-card is-featured">
+            <span class="z-badge z-badge-primary">Native Shells · Rust · Kotlin · Swift</span>
+            <h3 class="z-card-title">Kibanno (基盤の)</h3>
+            <p class="kb-muted-sm">Adaptive native shells for iPhone, iPad, Android Phone &amp; Tablet, Windows, macOS, and Linux with SHA-384 Vault, Zero-Trust Bridge, and Unified Push.</p>
+            <div class="kb-spacer-sm">
+              <a class="z-btn z-btn-primary z-btn-sm" href="/docs.html">Start Building &rarr;</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="kb-footer">
+    <div class="kb-container kb-footer-inner">
+      <div>
+        <strong>Kibanno (基盤の)</strong> · MIT License · Part of the <a href="https://kongono.com" target="_blank" rel="noopener">Kongono</a> ecosystem.
+      </div>
+      <div class="kb-footer-links">
+        <a href="/docs.html">Documentation</a>
+        <a href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://kongono.com" target="_blank" rel="noopener">Kongono</a>
+        <a href="https://zokeibi.com" target="_blank" rel="noopener">Zokeibi</a>
+        <a href="https://discord.gg/SXWjgBGwrZ" target="_blank" rel="noopener">Discord</a>
+        <a href="/llms.txt">llms.txt</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Quick Jump Command Palette (Zokeibi Native Modal) -->
+  <dialog id="site-cmdk" class="z-modal" aria-label="Quick Jump">
+    <div class="z-modal-head">
+      <strong>Jump to Section</strong>
+      <button type="button" class="z-btn z-btn-ghost z-btn-sm" data-z-close>Esc</button>
+    </div>
+    <div class="z-modal-body z-stack-sm">
+      <a class="z-btn z-btn-outline" href="#simulator" data-z-close>Live Phone / Tablet / Desktop Simulator</a>
+      <a class="z-btn z-btn-outline" href="#shells" data-z-close>Native Shells (Rust · Kotlin · Swift)</a>
+      <a class="z-btn z-btn-outline" href="#code" data-z-close>Code Examples (Attributes, Bridge, Push, Sidecar)</a>
+      <a class="z-btn z-btn-outline" href="#security" data-z-close>Zero-Trust Security Architecture</a>
+      <a class="z-btn z-btn-primary" href="/docs.html">Open Full Documentation &rarr;</a>
+      <a class="z-btn z-btn-ghost" href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">GitHub Repository ↗</a>
+    </div>
+  </dialog>
+
+  <script src="/assets/zokeibi-runtime.js" defer></script>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
