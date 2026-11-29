@@ -33,14 +33,7 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    let assetReq = request;
-    if (url.pathname === "/docs" || url.pathname === "/docs/") {
-      const rewritten = new URL(request.url);
-      rewritten.pathname = "/docs.html";
-      assetReq = new Request(rewritten.toString(), request);
-    }
-
-    const resp = await env.ASSETS.fetch(assetReq);
+    const resp = await env.ASSETS.fetch(request);
     const extra = {};
     if (url.pathname.startsWith("/assets/")) {
       extra["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400";
