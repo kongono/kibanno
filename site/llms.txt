@@ -4,7 +4,7 @@
 > Completes the Kongono ecosystem alongside Kongono (pure PHP 8.5+ backend) and Zokeibi (zero-npm strict-CSP OKLCH UI), while staying 100% stack-agnostic via the open Kibanno Protocol v1 (`/.well-known/kibanno.json`).
 
 - Website: https://kibanno.com/
-- Documentation: https://kibanno.com/docs.html
+- Documentation: https://kibanno.com/docs
 - Repository: https://github.com/kongono/kibanno
 - Kongono Framework: https://kongono.com/
 - Zokeibi UI: https://zokeibi.com/
