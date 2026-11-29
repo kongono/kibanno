@@ -1,0 +1,14 @@
+{
+  "protocol": 1,
+  "latest": "v1.0.0",
+  "channel": "v1",
+  "files": {
+    "bridge.js": {
+      "url": "https://kibanno.com/dist/v1/bridge.js",
+      "immutable_url": "https://kibanno.com/dist/v1.0.0/bridge.js",
+      "content_type": "text/javascript; charset=utf-8",
+      "bytes": 5688,
+      "sha384": "sha384-Laca3RWotMKS+UNyMfSlZ3B48pno278EkJ/ApO3B+0UZCM1QT3XcR5GOA2irijJ7"
+    }
+  }
+}

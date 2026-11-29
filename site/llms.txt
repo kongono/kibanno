@@ -5,6 +5,10 @@
 
 - Website: https://kibanno.com/
 - Documentation: https://kibanno.com/docs
+- Any-Stack Guide: https://kibanno.com/docs#any-stack
+- Standalone Bridge CDN (v1): https://kibanno.com/dist/v1/bridge.js
+- Immutable Bridge CDN (v1.0.0): https://kibanno.com/dist/v1.0.0/bridge.js (SHA-384: `sha384-Laca3RWotMKS+UNyMfSlZ3B48pno278EkJ/ApO3B+0UZCM1QT3XcR5GOA2irijJ7`)
+- Dist Manifest: https://kibanno.com/dist/manifest.json
 - Repository: https://github.com/kongono/kibanno
 - Kongono Framework: https://kongono.com/
 - Zokeibi UI: https://zokeibi.com/

@@ -36,6 +36,7 @@
     <aside class="kb-docs-aside" aria-label="Documentation sections">
       <div class="kb-docs-aside-title">Getting Started</div>
       <a href="#quickstart">Quickstart &amp; CLI</a>
+      <a href="#any-stack">Use with Any Stack</a>
       <a href="#mobile-only">Mobile-Only vs Multi-Platform</a>
       <a href="#protocol">Protocol v1 Manifest</a>
 
@@ -72,6 +73,107 @@ cargo run -p kibanno-cli -- prove --manifest kibanno.json --live
 cargo run -p kibanno-cli -- dev --target desktop --manifest kibanno.json
 cargo run -p kibanno-cli -- dev --target android --manifest kibanno.json
 cargo run -p kibanno-cli -- dev --target ios     --manifest kibanno.json</code></pre>
+      </section>
+
+      <section class="kb-doc-block" id="any-stack">
+        <span class="z-badge z-badge-emerald">100% Backend-Agnostic</span>
+        <h2>Use with Any Stack (Laravel, Rails, Node, Django, Go)</h2>
+        <p>Kibanno does <strong>not</strong> require Kongono or PHP. The Android, iOS, and Desktop shells speak open <strong>Kibanno Protocol v1</strong>—just three web primitives: a <code>kibanno.json</code> manifest, three HTTP request headers (<code>X-Kibanno-Platform</code>, <code>X-Kibanno-Form-Factor</code>, <code>X-Kibanno-Chrome</code>), and the standalone <code>5.6 KB</code> zero-dependency <code>bridge.js</code> runtime.</p>
+
+        <h3 class="z-card-title kb-spacer-sm">1. Add <code>bridge.js</code> (CDN or Self-Hosted for Strict CSP)</h3>
+        <p>Use our edge CDN for quick prototyping, or download <code>bridge.js</code> into your public assets and stamp it into your 0 ms SHA-384 Asset Vault for strict <code>script-src 'self'</code>:</p>
+<pre class="kb-pre"><code>&lt;!-- Option A: Direct CDN with SHA-384 Subresource Integrity --&gt;
+&lt;script src="https://kibanno.com/dist/v1.0.0/bridge.js"
+        integrity="sha384-Laca3RWotMKS+UNyMfSlZ3B48pno278EkJ/ApO3B+0UZCM1QT3XcR5GOA2irijJ7"
+        crossorigin="anonymous" defer&gt;&lt;/script&gt;
+
+# Option B: Self-host (recommended for strict CSP script-src 'self' + 0 ms Asset Vault)
+curl -fsSL https://kibanno.com/dist/v1/bridge.js -o public/assets/kibanno-bridge.js
+kibanno vault-hash --url-path /assets/kibanno-bridge.js public/assets/kibanno-bridge.js</code></pre>
+
+        <h3 class="z-card-title kb-spacer-sm">2. Read Native Chrome Hints &amp; Hide Web Headers</h3>
+        <p>Copy the 10-line middleware for your backend (or hide web headers purely in CSS via <code>html[data-kibanno-chrome="native"] .web-nav { display: none; }</code>):</p>
+
+        <div class="kb-code-shell kb-spacer-sm">
+          <div class="kb-code-tabs">
+            <div class="kb-code-tab-list" role="tablist" aria-label="Framework integration examples">
+              <button type="button" class="kb-tab-btn is-active" role="tab" aria-selected="true" data-code-tab="laravel">Laravel</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="rails">Ruby on Rails</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="node">Node / Next.js</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="python">Django / FastAPI</button>
+              <button type="button" class="kb-tab-btn" role="tab" aria-selected="false" data-code-tab="go">Go (net/http)</button>
+            </div>
+            <button type="button" class="z-btn z-btn-outline z-btn-sm" data-copy-active-code>Copy</button>
+          </div>
+
+<pre class="kb-code-panel" data-code-panel="laravel"><code>// app/Http/Middleware/KibannoHints.php
+public function handle(Request $request, Closure $next)
+{
+    $chrome = $request-&gt;header('X-Kibanno-Chrome') === 'native' ? 'native' : 'web';
+    view()-&gt;share('kibannoNative', $chrome === 'native');
+
+    return $next($request)-&gt;header('Vary', 'X-Kibanno-Chrome', false);
+}
+
+// resources/views/layouts/app.blade.php
+@unless($kibannoNative)
+  &lt;header class="web-nav"&gt;...&lt;/header&gt;
+@endunless
+&lt;script src="/assets/kibanno-bridge.js" defer&gt;&lt;/script&gt;</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="rails" hidden><code># app/controllers/application_controller.rb
+class ApplicationController &lt; ActionController::Base
+  before_action :detect_kibanno_shell
+  helper_method :kibanno_native?
+
+  private
+
+  def detect_kibanno_shell
+    @kibanno_native = request.headers["X-Kibanno-Chrome"] == "native"
+    response.headers["Vary"] = "X-Kibanno-Chrome"
+  end
+
+  def kibanno_native? = @kibanno_native
+end
+
+&lt;%# Place manifest at public/.well-known/kibanno.json and hide web nav when kibanno_native? %&gt;</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="node" hidden><code>// Express middleware (or read headers().get("x-kibanno-chrome") in Next.js App Router)
+app.use((req, res, next) =&gt; {
+  res.locals.kibanno = {
+    native: req.get("X-Kibanno-Chrome") === "native",
+    platform: req.get("X-Kibanno-Platform") || "web",
+    formFactor: req.get("X-Kibanno-Form-Factor") || "web",
+  };
+  res.vary("X-Kibanno-Chrome");
+  next();
+});
+
+// Serve your manifest at /.well-known/kibanno.json
+app.get("/.well-known/kibanno.json", (_req, res) =&gt; res.sendFile(path.resolve("kibanno.json")));</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="python" hidden><code># Django middleware (or FastAPI Request dependency)
+class KibannoMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        request.kibanno_native = request.headers.get("X-Kibanno-Chrome") == "native"
+        request.kibanno_platform = request.headers.get("X-Kibanno-Platform", "web")
+        response = self.get_response(request)
+        response["Vary"] = "X-Kibanno-Chrome"
+        return response</code></pre>
+
+<pre class="kb-code-panel" data-code-panel="go" hidden><code>// Standard net/http middleware
+func KibannoMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        isNative := r.Header.Get("X-Kibanno-Chrome") == "native"
+        ctx := context.WithValue(r.Context(), kibannoNativeKey, isNative)
+        w.Header().Add("Vary", "X-Kibanno-Chrome")
+        next.ServeHTTP(w, r.WithContext(ctx))
+    })
+}</code></pre>
+        </div>
       </section>
 
       <section class="kb-doc-block" id="mobile-only">

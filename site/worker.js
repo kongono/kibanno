@@ -35,7 +35,20 @@ export default {
 
     const resp = await env.ASSETS.fetch(request);
     const extra = {};
-    if (url.pathname.startsWith("/assets/")) {
+    if (url.pathname.startsWith("/dist/")) {
+      extra["Access-Control-Allow-Origin"] = "*";
+      extra["Cross-Origin-Resource-Policy"] = "cross-origin";
+      if (url.pathname === "/dist/manifest.json") {
+        extra["Content-Type"] = "application/json; charset=utf-8";
+        extra["Cache-Control"] = "public, max-age=3600";
+      } else if (url.pathname.startsWith("/dist/v1.0.0/")) {
+        extra["Content-Type"] = "text/javascript; charset=utf-8";
+        extra["Cache-Control"] = "public, max-age=31536000, immutable";
+      } else {
+        extra["Content-Type"] = "text/javascript; charset=utf-8";
+        extra["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800";
+      }
+    } else if (url.pathname.startsWith("/assets/")) {
       extra["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400";
     } else if (url.pathname === "/llms.txt" || url.pathname === "/robots.txt") {
       extra["Content-Type"] = "text/plain; charset=utf-8";
