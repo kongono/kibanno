@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded indigo badge inside the adaptive safe zone (30..78) -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M34,26h40c4.42,0 8,3.58 8,8v40c0,4.42 -3.58,8 -8,8h-40c-4.42,0 -8,-3.58 -8,-8v-40c0,-4.42 3.58,-8 8,-8z" />
+    <!-- Cyan auction-link accent stripe -->
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M62,26h12c4.42,0 8,3.58 8,8v12z" />
+    <!-- Crisp geometric "B" monogram -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,38h16.5c5.8,0 10,3.2 10,8.2c0,3.3 -1.9,5.8 -5.1,6.9c4.1,1.1 6.6,4.1 6.6,8.2c0,5.6 -4.5,9.2 -11.1,9.2H41V38zM48.5,50.8h7.5c2.5,0 4.1,-1.3 4.1,-3.4c0,-2.1 -1.6,-3.3 -4.1,-3.3h-7.5V50.8zM48.5,64.3h8.4c2.9,0 4.6,-1.4 4.6,-3.8c0,-2.4 -1.8,-3.8 -4.6,-3.8h-8.4V64.3z" />
+</vector>

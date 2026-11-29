@@ -70,7 +70,7 @@ jobs:
           composer analyse
           composer test
           composer cs
-      - name: Run Live Starter App Proof Gate
+      - name: Run Live Starter & BidByLink App Proof Gates
         run: |
           php -S 127.0.0.1:8787 -t examples/starter-app/public examples/starter-app/public/index.php &
           SRV_PID=$!
@@ -78,6 +78,15 @@ jobs:
           cargo run -p kibanno-cli -- doctor --manifest examples/starter-app/kibanno.json --live
           cargo run -p kibanno-cli -- prove --manifest examples/starter-app/kibanno.json --live
           kill $SRV_PID
+          wait $SRV_PID 2>/dev/null || true
+
+          php -S 127.0.0.1:8787 -t examples/bidbylink/public examples/bidbylink/public/index.php &
+          BBL_PID=$!
+          sleep 1
+          cargo run -p kibanno-cli -- doctor --manifest examples/bidbylink/kibanno.json --live
+          cargo run -p kibanno-cli -- prove --manifest examples/bidbylink/kibanno.json --live
+          kill $BBL_PID
+          wait $BBL_PID 2>/dev/null || true
 
   android-compose:
     name: Android Phone & Tablet (Kotlin 2.1 + Compose Adaptive)

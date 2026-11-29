@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
@@ -18,6 +19,7 @@ import dev.kibanno.protocol.OriginPolicy
 import dev.kibanno.protocol.RouteResolver
 import dev.kibanno.shell.bridge.AndroidBridgeController
 import dev.kibanno.shell.bridge.BridgeNavigationDelegate
+import dev.kibanno.shell.ui.BridgeNavEvent
 import dev.kibanno.shell.ui.KibannoShellApp
 
 /**
@@ -26,6 +28,10 @@ import dev.kibanno.shell.ui.KibannoShellApp
 class MainActivity : FragmentActivity() {
     private var isOnline by mutableStateOf(true)
     private var deepLinkUrl by mutableStateOf<String?>(null)
+    private var dismissModalToken by mutableIntStateOf(0)
+    private var bridgeTitle by mutableStateOf<String?>(null)
+    private var bridgeNavEvent by mutableStateOf<BridgeNavEvent?>(null)
+    private var bridgeNavSeq = 0
     private var activeFormFactor: FormFactor = FormFactor.PHONE
 
     private lateinit var connectivityManager: ConnectivityManager
@@ -64,13 +70,29 @@ class MainActivity : FragmentActivity() {
             vault = vault,
             navDelegate = object : BridgeNavigationDelegate {
                 override fun onNavigate(action: String, url: String) {
-                    if (origins.isAllowedString(url)) {
-                        deepLinkUrl = url
+                    val resolvedUrl = runCatching {
+                        manifest.resolvedStartUrl().resolve(url).toString()
+                    }.getOrNull() ?: return
+                    if (origins.isAllowedString(resolvedUrl)) {
+                        runOnUiThread {
+                            bridgeNavSeq += 1
+                            bridgeNavEvent = BridgeNavEvent(
+                                seq = bridgeNavSeq,
+                                action = action,
+                                url = resolvedUrl,
+                            )
+                        }
                     }
                 }
 
-                override fun onSetTitle(title: String) = Unit
-                override fun onDismissModal() = Unit
+                override fun onSetTitle(title: String) {
+                    runOnUiThread { bridgeTitle = title }
+                }
+
+                override fun onDismissModal() {
+                    runOnUiThread { dismissModalToken += 1 }
+                }
+
                 override fun currentFormFactor(): FormFactor = activeFormFactor
                 override fun isOnline(): Boolean = isOnline
             },
@@ -85,6 +107,9 @@ class MainActivity : FragmentActivity() {
                 bridge = bridge,
                 isOnline = isOnline,
                 deepLinkUrl = deepLinkUrl,
+                dismissModalToken = dismissModalToken,
+                bridgeTitle = bridgeTitle,
+                bridgeNavEvent = bridgeNavEvent,
                 onFormFactorChanged = { activeFormFactor = it },
             )
         }

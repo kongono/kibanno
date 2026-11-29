@@ -1,5 +1,6 @@
 package dev.kibanno.shell.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,9 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -75,6 +78,12 @@ private val KibannoDarkPalette = darkColorScheme(
     onSurface = Color(0xFFEEF2FF),
 )
 
+data class BridgeNavEvent(
+    val seq: Int,
+    val action: String,
+    val url: String,
+)
+
 data class ShellUiState(
     val activeTabIndex: Int = 0,
     val primaryUrl: String,
@@ -92,7 +101,8 @@ data class ShellUiState(
  * Adaptive Material 3 Compose shell:
  *  - Phone (Compact width): Native Bottom Navigation Bar + stack + ModalBottomSheet + PullToRefresh.
  *  - Tablet (Medium/Expanded width): Automatic Navigation Rail/Drawer + Master-Detail Split View.
- *  - Built-in pure-native screen escape hatch (`NativeScreenRegistry`) and zero-flash Offline Banner.
+ *  - Native system Back gesture support, wired bridge `navigation.dismiss` + parent refresh,
+ *    pure-native screen escape hatch (`NativeScreenRegistry`), and zero-flash Offline Banner.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,6 +115,9 @@ fun KibannoShellApp(
     isOnline: Boolean,
     deepLinkUrl: String?,
     onFormFactorChanged: (FormFactor) -> Unit,
+    dismissModalToken: Int = 0,
+    bridgeTitle: String? = null,
+    bridgeNavEvent: BridgeNavEvent? = null,
     nativeScreens: NativeScreenRegistry = remember { NativeScreenRegistry() },
 ) {
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
@@ -128,6 +141,55 @@ fun KibannoShellApp(
                 title = manifest.app.name,
             ),
         )
+    }
+
+    LaunchedEffect(dismissModalToken) {
+        if (dismissModalToken > 0 && (ui.modalUrl != null || ui.nativeScreenName != null)) {
+            ui = ui.copy(modalUrl = null, modalTitle = null, nativeScreenName = null)
+            reloadToken += 1
+        }
+    }
+
+    LaunchedEffect(bridgeTitle) {
+        if (!bridgeTitle.isNullOrBlank()) {
+            ui = ui.copy(title = bridgeTitle)
+        }
+    }
+
+    LaunchedEffect(bridgeNavEvent?.seq) {
+        val evt = bridgeNavEvent ?: return@LaunchedEffect
+        val resolved = resolver.resolveString(evt.url, formFactor)
+        if (resolved.presentation == Presentation.EXTERNAL) {
+            bridge.openExternalCustomTab(evt.url)
+        } else {
+            handleIntercept(
+                target = evt.url,
+                presentation = resolved.presentation,
+                title = resolved.title,
+                nativeScreen = resolved.nativeScreen,
+                isTablet = isTablet,
+                backStack = backStack,
+                current = ui,
+                onUpdate = { ui = it },
+            )
+        }
+    }
+
+    val canNavigateBack = ui.modalUrl != null ||
+        ui.nativeScreenName != null ||
+        (isTablet && ui.detailUrl != null) ||
+        backStack.isNotEmpty()
+
+    BackHandler(enabled = canNavigateBack) {
+        when {
+            ui.modalUrl != null -> ui = ui.copy(modalUrl = null, modalTitle = null)
+            ui.nativeScreenName != null -> ui = ui.copy(nativeScreenName = null)
+            isTablet && ui.detailUrl != null -> ui = ui.copy(detailUrl = null, detailTitle = null)
+            backStack.isNotEmpty() -> {
+                val prev = backStack.removeAt(backStack.lastIndex)
+                ui = ui.copy(primaryUrl = prev)
+            }
+        }
     }
 
     fun resolveTabUrl(path: String): String =
@@ -338,19 +400,34 @@ fun KibannoShellApp(
                     // Native ModalBottomSheet for `sheet` / `modal` routes
                     val modalUrl = ui.modalUrl
                     if (modalUrl != null) {
+                        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
                         ModalBottomSheet(
-                            onDismissRequest = { ui = ui.copy(modalUrl = null) },
+                            onDismissRequest = { ui = ui.copy(modalUrl = null, modalTitle = null) },
+                            sheetState = sheetState,
+                            containerColor = MaterialTheme.colorScheme.surface,
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(520.dp),
+                                    .height(540.dp),
                             ) {
-                                Text(
-                                    text = ui.modalTitle ?: manifest.app.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = ui.modalTitle ?: manifest.app.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    IconButton(onClick = { ui = ui.copy(modalUrl = null, modalTitle = null) }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Close Sheet")
+                                    }
+                                }
+                                HorizontalDivider()
                                 KibannoWebView(
                                     url = modalUrl,
                                     formFactor = formFactor,
@@ -358,7 +435,7 @@ fun KibannoShellApp(
                                     origins = origins,
                                     resolver = resolver,
                                     vault = vault,
-                                    reloadToken = reloadToken,
+                                    reloadToken = 0,
                                     onRouteIntercepted = { _, _ -> false },
                                     onTitleChanged = {},
                                     onLoadingChanged = {},

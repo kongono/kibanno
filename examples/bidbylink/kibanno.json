@@ -1,0 +1,116 @@
+{
+  "protocol": 1,
+  "app": {
+    "id": "com.bidbylink.app",
+    "name": "BidByLink",
+    "version": "1.0.0",
+    "start_url": "http://127.0.0.1:8787/",
+    "theme_color": "#6366f1",
+    "background_color": "#0b1020",
+    "color_scheme": "system"
+  },
+  "origins": [
+    "http://127.0.0.1:8787"
+  ],
+  "capabilities": [
+    "navigation",
+    "haptics",
+    "biometrics",
+    "keychain",
+    "share",
+    "qr",
+    "device",
+    "network",
+    "desktop.tray",
+    "desktop.window",
+    "desktop.notifications"
+  ],
+  "navigation": {
+    "phone": "bottom_tabs",
+    "tablet": "rail",
+    "desktop": "sidebar",
+    "tabs": [
+      { "id": "auctions", "label": "Auctions", "path": "/", "icon": "gavel" },
+      { "id": "watchlist", "label": "Watchlist", "path": "/watchlist", "icon": "bookmark" },
+      { "id": "activity", "label": "Activity", "path": "/activity", "icon": "bell" },
+      { "id": "account", "label": "Account", "path": "/account", "icon": "user" }
+    ]
+  },
+  "routes": [
+    {
+      "pattern": "/lots/{id}/bid",
+      "phone": "sheet",
+      "tablet": "modal",
+      "desktop": "modal",
+      "title": "Place Custom Bid",
+      "pull_to_refresh": false,
+      "snapshot_cache": false
+    },
+    {
+      "pattern": "/lots/{id}",
+      "phone": "push",
+      "tablet": "detail",
+      "desktop": "detail",
+      "title": "Auction Lot",
+      "pull_to_refresh": true,
+      "snapshot_cache": true
+    },
+    {
+      "pattern": "/{code}",
+      "host": "bbl.to",
+      "phone": "push",
+      "tablet": "detail",
+      "desktop": "replace",
+      "title": "Short Link"
+    },
+    {
+      "pattern": "/scan-login",
+      "phone": "native",
+      "tablet": "native",
+      "desktop": "modal",
+      "native_screen": "QrLoginScanner",
+      "title": "Approve Sign-In"
+    }
+  ],
+  "vault": {
+    "enabled": true,
+    "assets": [
+      {
+        "url_path": "/assets/zokeibi.min.css",
+        "local_file": "public/assets/zokeibi.min.css",
+        "sha384": "sha384-o4AosAknb0aQbVlvRyls7ywF0eiFxtGoZ6DpO9Bb+BX63EWDfFZi1CWHPsX90atK",
+        "content_type": "text/css; charset=utf-8"
+      },
+      {
+        "url_path": "/assets/zokeibi-runtime.js",
+        "local_file": "public/assets/zokeibi-runtime.js",
+        "sha384": "sha384-IPtQdBYZjhgKxHbi7CCcq4+CSGVEZcHVzsP2FiBm0obycp+FwS5IZRxj5p3PzOs1",
+        "content_type": "text/javascript; charset=utf-8"
+      },
+      {
+        "url_path": "/assets/bidbylink.css",
+        "local_file": "public/assets/bidbylink.css",
+        "sha384": "sha384-vPv5YgYn5Iuy0ANMfImsE45XC+13qXT0ZSMQQBoCIR+j7T7JSTerLIvY6A7Rt2bA",
+        "content_type": "text/css; charset=utf-8"
+      },
+      {
+        "url_path": "/assets/bidbylink.js",
+        "local_file": "public/assets/bidbylink.js",
+        "sha384": "sha384-w9U4CTrV/a/OpztnuVnYvGSRHSt8rVRB5041c2nZC+qZh2bQY5a1nJxNkICSiRmY",
+        "content_type": "text/javascript; charset=utf-8"
+      }
+    ]
+  },
+  "deep_links": {
+    "apple_team_id": "ABCDE12345",
+    "paths": ["/lots/*", "/*"]
+  },
+  "desktop": {
+    "width": 1240,
+    "height": 820,
+    "min_width": 820,
+    "min_height": 580,
+    "tray": true,
+    "single_instance": true
+  }
+}
