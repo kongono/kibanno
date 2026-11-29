@@ -222,6 +222,7 @@ fn main() {
     let exit_state = Arc::clone(&state);
 
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Arc::clone(&state))

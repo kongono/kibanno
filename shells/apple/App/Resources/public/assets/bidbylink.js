@@ -235,6 +235,14 @@
           print({ hardware_vault: "AES-256-GCM / OS Keychain", roundtrip_ok: !!(got && got.found) });
         } else if (bridgeAction === "haptic") {
           print(await window.Kibanno.haptic("heavy"));
+        } else if (bridgeAction === "clipboard") {
+          await window.Kibanno.clipboardWrite("https://bbl.to/kbn42");
+          const readBack = await window.Kibanno.clipboardRead();
+          print({ clipboard_roundtrip: true, text: readBack && readBack.text });
+        } else if (bridgeAction === "push") {
+          const perm = await window.Kibanno.pushRequestPermission();
+          const tok = await window.Kibanno.pushGetToken();
+          print({ permission: perm, registration: tok });
         }
       } catch (err) {
         print({ code: err.code || "ERROR", message: err.message });

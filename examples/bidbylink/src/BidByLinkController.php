@@ -203,8 +203,10 @@ final readonly class BidByLinkController
               <button class="z-btn" type="button" data-bbl-bridge="keychain">Keychain Round-Trip</button>
               <button class="z-btn" type="button" data-kbn-haptic="heavy" data-bbl-bridge="haptic">Heavy Haptic</button>
               <button class="z-btn" type="button" data-kbn-share="https://bbl.to/kbn42" data-kbn-share-title="kibanno.dev on BidByLink">Native Share Sheet</button>
+              <button class="z-btn" type="button" data-bbl-bridge="clipboard">Clipboard Copy &amp; Read</button>
+              <button class="z-btn" type="button" data-bbl-bridge="push">Push Permission &amp; Token</button>
               <button class="z-btn" type="button" data-kbn-notify="Outbid alert on kibanno.dev!" data-kbn-notify-title="BidByLink Desktop">OS Notification</button>
-              <a class="z-btn" href="/scan-login">Native QR Escape Hatch</a>
+              <a class="z-btn" href="/scan-login">Live Camera QR Scanner</a>
               <a class="z-btn" href="https://zokeibi.com" data-kbn-nav="open_external">External Escape Test ↗</a>
             </div>
             <pre class="z-code" id="bbl-bridge-out">Tap any native capability to inspect the live response…</pre>

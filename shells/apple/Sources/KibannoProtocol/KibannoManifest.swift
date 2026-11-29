@@ -65,6 +65,7 @@ public enum Capability: String, Codable, Sendable, Equatable, Hashable {
     case keychain = "keychain"
     case push = "push"
     case share = "share"
+    case clipboard = "clipboard"
     case qr = "qr"
     case device = "device"
     case network = "network"
@@ -86,6 +87,8 @@ public enum Capability: String, Codable, Sendable, Equatable, Hashable {
             return ["request_permission", "get_token", "set_badge"]
         case .share:
             return ["open"]
+        case .clipboard:
+            return ["write", "read"]
         case .qr:
             return ["scan"]
         case .device:
@@ -137,10 +140,11 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public let startUrl: String
     public let themeColor: String?
     public let backgroundColor: String?
+    public let icon: String?
     public let colorScheme: ColorScheme
 
     enum CodingKeys: String, CodingKey {
-        case id, name, version
+        case id, name, version, icon
         case startUrl = "start_url"
         case themeColor = "theme_color"
         case backgroundColor = "background_color"
@@ -155,6 +159,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         startUrl = try c.decode(String.self, forKey: .startUrl)
         themeColor = try c.decodeIfPresent(String.self, forKey: .themeColor)
         backgroundColor = try c.decodeIfPresent(String.self, forKey: .backgroundColor)
+        icon = try c.decodeIfPresent(String.self, forKey: .icon)
         colorScheme = try c.decodeIfPresent(ColorScheme.self, forKey: .colorScheme) ?? .system
     }
 }

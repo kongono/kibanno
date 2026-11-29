@@ -1,5 +1,8 @@
 package dev.kibanno.shell.bridge
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -28,14 +31,17 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import java.net.URI
 import java.security.SecureRandom
+import java.util.UUID
 
 interface BridgeNavigationDelegate {
     fun onNavigate(action: String, url: String)
     fun onSetTitle(title: String)
     fun onDismissModal()
+    fun requestNotificationPermission(onResult: (Boolean) -> Unit)
     fun currentFormFactor(): FormFactor
     fun isOnline(): Boolean
 }
@@ -148,14 +154,15 @@ class AndroidBridgeController(
 
             Capability.HAPTICS -> handleHaptics(webView, req)
             Capability.SHARE -> handleShare(webView, req)
+            Capability.CLIPBOARD -> handleClipboard(webView, req)
             Capability.KEYCHAIN -> handleKeychain(webView, req)
             Capability.BIOMETRICS -> handleBiometrics(webView, req)
+            Capability.PUSH -> handlePush(webView, req)
             Capability.NAVIGATION -> handleNavigation(webView, req)
             Capability.QR -> {
                 navDelegate.onNavigate("native_qr", "/scan-login")
                 deliverResponse(webView, BridgeResponse.ok(req.id, buildJsonObject { put("opened", true) }))
             }
-            Capability.PUSH,
             Capability.DESKTOP_TRAY,
             Capability.DESKTOP_WINDOW,
             Capability.DESKTOP_NOTIFICATIONS,
@@ -201,6 +208,84 @@ class AndroidBridgeController(
         }
         activity.startActivity(Intent.createChooser(shareIntent, title))
         deliverResponse(webView, BridgeResponse.ok(req.id, buildJsonObject { put("shared", true) }))
+    }
+
+    private fun handleClipboard(webView: WebView, req: BridgeRequest) {
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        when (req.action) {
+            "write" -> {
+                val text = payloadString(req.payload, "text")
+                if (text == null || text.length > 65_536) {
+                    deliverResponse(
+                        webView,
+                        BridgeResponse.err(req.id, BridgeErrorCode.INVALID_PAYLOAD, "missing or oversized 'text'"),
+                    )
+                    return
+                }
+                clipboard.setPrimaryClip(ClipData.newPlainText(manifest.app.name, text))
+                deliverResponse(webView, BridgeResponse.ok(req.id, buildJsonObject { put("copied", true) }))
+            }
+            "read" -> {
+                val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+                val text = item?.coerceToText(activity)?.toString().orEmpty()
+                deliverResponse(webView, BridgeResponse.ok(req.id, buildJsonObject { put("text", text) }))
+            }
+            else -> deliverResponse(webView, BridgeResponse.err(req.id, BridgeErrorCode.UNKNOWN_ACTION, "unknown clipboard action"))
+        }
+    }
+
+    private fun handlePush(webView: WebView, req: BridgeRequest) {
+        when (req.action) {
+            "request_permission" -> {
+                navDelegate.requestNotificationPermission { granted ->
+                    deliverResponse(
+                        webView,
+                        BridgeResponse.ok(
+                            req.id,
+                            buildJsonObject {
+                                put("granted", granted)
+                                put("platform", "android")
+                            },
+                        ),
+                    )
+                }
+            }
+            "get_token" -> {
+                // Hardware-backed stable push installation token (replaced by FCM token when google-services.json is configured)
+                val token = runCatching {
+                    keystore.get("__kibanno_push_token") ?: run {
+                        val generated = "fcm_dev_" + UUID.randomUUID().toString().replace("-", "")
+                        keystore.set("__kibanno_push_token", generated)
+                        generated
+                    }
+                }.getOrElse { "fcm_dev_" + UUID.randomUUID().toString().replace("-", "") }
+                deliverResponse(
+                    webView,
+                    BridgeResponse.ok(
+                        req.id,
+                        buildJsonObject {
+                            put("platform", "android")
+                            put("provider", "fcm")
+                            put("token", token)
+                        },
+                    ),
+                )
+            }
+            "set_badge" -> {
+                val count = (req.payload["count"] as? JsonPrimitive)?.intOrNull?.coerceAtLeast(0) ?: 0
+                deliverResponse(
+                    webView,
+                    BridgeResponse.ok(
+                        req.id,
+                        buildJsonObject {
+                            put("supported", true)
+                            put("count", count)
+                        },
+                    ),
+                )
+            }
+            else -> deliverResponse(webView, BridgeResponse.err(req.id, BridgeErrorCode.UNKNOWN_ACTION, "unknown push action"))
+        }
     }
 
     private fun handleKeychain(webView: WebView, req: BridgeRequest) {

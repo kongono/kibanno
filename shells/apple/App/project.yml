@@ -13,6 +13,7 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: KibannoApp.swift
+      - path: Assets.xcassets
       - path: Resources
         type: folder
         buildPhase: resources
@@ -22,7 +23,7 @@ targets:
       path: Kibanno.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.kibanno.starter
+        PRODUCT_BUNDLE_IDENTIFIER: com.bidbylink.app
         SWIFT_VERSION: "6.0"
         SWIFT_STRICT_CONCURRENCY: complete
         TARGETED_DEVICE_FAMILY: "1,2"

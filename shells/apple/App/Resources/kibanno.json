@@ -17,7 +17,9 @@
     "haptics",
     "biometrics",
     "keychain",
+    "push",
     "share",
+    "clipboard",
     "qr",
     "device",
     "network",
@@ -96,7 +98,7 @@
       {
         "url_path": "/assets/bidbylink.js",
         "local_file": "public/assets/bidbylink.js",
-        "sha384": "sha384-w9U4CTrV/a/OpztnuVnYvGSRHSt8rVRB5041c2nZC+qZh2bQY5a1nJxNkICSiRmY",
+        "sha384": "sha384-F3iBlJEmXNcgJk3QZn60wqWDPVeG+Iy6A55RWAKrXjdbbdpM9s0nLjEhUUOGJyo+",
         "content_type": "text/javascript; charset=utf-8"
       }
     ]

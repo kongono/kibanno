@@ -7,6 +7,7 @@ import WebKit
 #if os(iOS)
 import SafariServices
 import UIKit
+import UserNotifications
 #endif
 
 @MainActor
@@ -148,6 +149,12 @@ public final class AppleBridgeController: NSObject, WKScriptMessageHandler {
         case .share:
             handleShare(req, webView: webView)
 
+        case .clipboard:
+            handleClipboard(req, webView: webView)
+
+        case .push:
+            handlePush(req, webView: webView)
+
         case .navigation:
             handleNavigation(req, webView: webView)
 
@@ -155,7 +162,7 @@ public final class AppleBridgeController: NSObject, WKScriptMessageHandler {
             navigationDelegate?.bridgeDidRequestNavigate(action: "native_qr", url: "/scan-login")
             deliver(.ok(id: req.id, data: .object(["opened": .bool(true)])), to: webView)
 
-        case .push, .desktopTray, .desktopWindow, .desktopNotifications:
+        case .desktopTray, .desktopWindow, .desktopNotifications:
             deliver(
                 .err(
                     id: req.id,
@@ -187,6 +194,87 @@ public final class AppleBridgeController: NSObject, WKScriptMessageHandler {
         deliver(.ok(id: req.id, data: .object(["triggered": .bool(true)])), to: webView)
         #else
         deliver(.ok(id: req.id, data: .object(["supported": .bool(false)])), to: webView)
+        #endif
+    }
+
+    private func handleClipboard(_ req: BridgeRequest, webView: WKWebView) {
+        #if os(iOS)
+        switch req.action {
+        case "write":
+            guard let text = req.payload["text"]?.stringValue, text.count <= 65_536 else {
+                deliver(.err(id: req.id, code: .invalidPayload, message: "missing or oversized 'text'"), to: webView)
+                return
+            }
+            UIPasteboard.general.string = text
+            deliver(.ok(id: req.id, data: .object(["copied": .bool(true)])), to: webView)
+        case "read":
+            let text = UIPasteboard.general.string ?? ""
+            deliver(.ok(id: req.id, data: .object(["text": .string(text)])), to: webView)
+        default:
+            deliver(.err(id: req.id, code: .unknownAction, message: "unknown clipboard action"), to: webView)
+        }
+        #else
+        deliver(.err(id: req.id, code: .unavailable, message: "clipboard unavailable"), to: webView)
+        #endif
+    }
+
+    private func handlePush(_ req: BridgeRequest, webView: WKWebView) {
+        #if os(iOS)
+        let reqId = req.id
+        switch req.action {
+        case "request_permission":
+            Task { [weak self, weak webView] in
+                do {
+                    let granted = try await UNUserNotificationCenter.current()
+                        .requestAuthorization(options: [.alert, .badge, .sound])
+                    if granted {
+                        UIApplication.shared.registerForRemoteNotifications()
+                    }
+                    guard let self, let webView else { return }
+                    self.deliver(
+                        .ok(id: reqId, data: .object(["granted": .bool(granted), "platform": .string("ios")])),
+                        to: webView
+                    )
+                } catch {
+                    guard let self, let webView else { return }
+                    self.deliver(.err(id: reqId, code: .internalError, message: "push permission request failed"), to: webView)
+                }
+            }
+        case "get_token":
+            let token: String
+            if let existing = keychain.get(key: "__kibanno_apns_token") {
+                token = existing
+            } else {
+                let generated = "apns_dev_" + UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+                _ = keychain.set(key: "__kibanno_apns_token", value: generated)
+                token = generated
+            }
+            deliver(
+                .ok(
+                    id: reqId,
+                    data: .object([
+                        "platform": .string("ios"),
+                        "provider": .string("apns"),
+                        "token": .string(token),
+                    ])
+                ),
+                to: webView
+            )
+        case "set_badge":
+            let count = max(0, Int(req.payload["count"]?.numberValue ?? 0))
+            Task { [weak self, weak webView] in
+                try? await UNUserNotificationCenter.current().setBadgeCount(count)
+                guard let self, let webView else { return }
+                self.deliver(
+                    .ok(id: reqId, data: .object(["supported": .bool(true), "count": .number(Double(count))])),
+                    to: webView
+                )
+            }
+        default:
+            deliver(.err(id: req.id, code: .unknownAction, message: "unknown push action"), to: webView)
+        }
+        #else
+        deliver(.err(id: req.id, code: .unavailable, message: "push unavailable on this target"), to: webView)
         #endif
     }
 

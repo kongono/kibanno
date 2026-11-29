@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,6 +67,7 @@ import dev.kibanno.protocol.OriginPolicy
 import dev.kibanno.protocol.Presentation
 import dev.kibanno.protocol.RouteResolver
 import dev.kibanno.shell.bridge.AndroidBridgeController
+import dev.kibanno.shell.webview.KibannoPooledWebViewHost
 import dev.kibanno.shell.webview.KibannoWebView
 
 private val KibannoDarkPalette = darkColorScheme(
@@ -86,23 +88,21 @@ data class BridgeNavEvent(
 
 data class ShellUiState(
     val activeTabIndex: Int = 0,
-    val primaryUrl: String,
     val detailUrl: String? = null,
     val detailTitle: String? = null,
     val modalUrl: String? = null,
     val modalTitle: String? = null,
     val nativeScreenName: String? = null,
-    val title: String,
     val isLoading: Boolean = false,
     val hasOfflineError: Boolean = false,
 )
 
 /**
- * Adaptive Material 3 Compose shell:
- *  - Phone (Compact width): Native Bottom Navigation Bar + stack + ModalBottomSheet + PullToRefresh.
- *  - Tablet (Medium/Expanded width): Automatic Navigation Rail/Drawer + Master-Detail Split View.
- *  - Native system Back gesture support, wired bridge `navigation.dismiss` + parent refresh,
- *    pure-native screen escape hatch (`NativeScreenRegistry`), and zero-flash Offline Banner.
+ * Adaptive Material 3 Compose shell with 0 ms per-tab persistent WebView pool:
+ *  - Phone (Compact width): Bottom Navigation Bar + 0 ms instant tab switching + stack + ModalBottomSheet.
+ *  - Tablet (Medium/Expanded width): Navigation Rail + Master-Detail Split View.
+ *  - Native system Back gesture, wired `navigation.dismiss` + parent refresh, live CameraX QR escape hatch,
+ *    and zero-flash Offline Banner.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,34 +125,88 @@ fun KibannoShellApp(
     val formFactor = if (isTablet) FormFactor.TABLET else FormFactor.PHONE
     onFormFactorChanged(formFactor)
 
-    val startUrl = remember(manifest) { manifest.resolvedStartUrl().toString() }
-    val backStack = remember { mutableStateListOf<String>() }
-    var reloadToken by remember { mutableIntStateOf(0) }
+    val startUri = remember(manifest) { manifest.resolvedStartUrl() }
+    val tabs = remember(manifest) { manifest.navigation.tabs }
+    fun resolveTabUrl(path: String): String = startUri.resolve(path).toString()
 
-    var ui by remember(startUrl, deepLinkUrl) {
-        val initial = if (deepLinkUrl != null && origins.isAllowedString(deepLinkUrl)) {
-            deepLinkUrl
-        } else {
-            startUrl
+    // Per-tab persistent URL, title, back-stack & reload state (keeps every tab warm at 0 ms!)
+    val tabUrls = remember(manifest) {
+        mutableStateMapOf<String, String>().apply {
+            tabs.forEach { tab -> put(tab.id, resolveTabUrl(tab.path)) }
+            if (isEmpty()) put("main", startUri.toString())
         }
-        mutableStateOf(
-            ShellUiState(
-                primaryUrl = initial,
-                title = manifest.app.name,
-            ),
+    }
+    val tabTitles = remember(manifest) {
+        mutableStateMapOf<String, String>().apply {
+            tabs.forEach { tab -> put(tab.id, tab.label) }
+            if (isEmpty()) put("main", manifest.app.name)
+        }
+    }
+    val tabReloadTokens = remember(manifest) {
+        mutableStateMapOf<String, Int>()
+    }
+    val tabBackStacks = remember(manifest) {
+        LinkedHashMap<String, MutableList<String>>().apply {
+            tabs.forEach { tab -> put(tab.id, mutableStateListOf()) }
+            if (isEmpty()) put("main", mutableStateListOf())
+        }
+    }
+
+    var ui by remember(manifest) { mutableStateOf(ShellUiState()) }
+    var detailReloadToken by remember { mutableIntStateOf(0) }
+    var scrollToTopToken by remember { mutableIntStateOf(0) }
+
+    val activeTab = tabs.getOrNull(ui.activeTabIndex)
+    val activeTabId = activeTab?.id ?: "main"
+    val activeBackStack = tabBackStacks.getOrPut(activeTabId) { mutableStateListOf() }
+    val activeUrl = tabUrls[activeTabId] ?: startUri.toString()
+    val activeTitle = tabTitles[activeTabId] ?: (activeTab?.label ?: manifest.app.name)
+    val activeReloadToken = tabReloadTokens[activeTabId] ?: 0
+
+    fun bumpActiveReload() {
+        tabReloadTokens[activeTabId] = (tabReloadTokens[activeTabId] ?: 0) + 1
+        detailReloadToken += 1
+    }
+
+    fun navigateInActiveTab(target: String, resolved: dev.kibanno.protocol.ResolvedRoute): Boolean {
+        return handleIntercept(
+            target = target,
+            presentation = resolved.presentation,
+            title = resolved.title,
+            nativeScreen = resolved.nativeScreen,
+            isTablet = isTablet,
+            currentUrl = activeUrl,
+            backStack = activeBackStack,
+            current = ui,
+            onPrimaryUrl = { nextUrl, nextTitle ->
+                tabUrls[activeTabId] = nextUrl
+                if (!nextTitle.isNullOrBlank()) tabTitles[activeTabId] = nextTitle
+            },
+            onUpdate = { ui = it },
         )
+    }
+
+    // Handle external deep links / push notification tap URLs
+    LaunchedEffect(deepLinkUrl) {
+        val incoming = deepLinkUrl ?: return@LaunchedEffect
+        if (origins.isAllowedString(incoming)) {
+            val resolved = resolver.resolveString(incoming, formFactor)
+            if (!navigateInActiveTab(incoming, resolved)) {
+                tabUrls[activeTabId] = incoming
+            }
+        }
     }
 
     LaunchedEffect(dismissModalToken) {
         if (dismissModalToken > 0 && (ui.modalUrl != null || ui.nativeScreenName != null)) {
             ui = ui.copy(modalUrl = null, modalTitle = null, nativeScreenName = null)
-            reloadToken += 1
+            bumpActiveReload()
         }
     }
 
     LaunchedEffect(bridgeTitle) {
         if (!bridgeTitle.isNullOrBlank()) {
-            ui = ui.copy(title = bridgeTitle)
+            tabTitles[activeTabId] = bridgeTitle
         }
     }
 
@@ -162,55 +216,55 @@ fun KibannoShellApp(
         if (resolved.presentation == Presentation.EXTERNAL) {
             bridge.openExternalCustomTab(evt.url)
         } else {
-            handleIntercept(
-                target = evt.url,
-                presentation = resolved.presentation,
-                title = resolved.title,
-                nativeScreen = resolved.nativeScreen,
-                isTablet = isTablet,
-                backStack = backStack,
-                current = ui,
-                onUpdate = { ui = it },
-            )
+            navigateInActiveTab(evt.url, resolved)
         }
     }
 
     val canNavigateBack = ui.modalUrl != null ||
         ui.nativeScreenName != null ||
         (isTablet && ui.detailUrl != null) ||
-        backStack.isNotEmpty()
+        activeBackStack.isNotEmpty()
 
     BackHandler(enabled = canNavigateBack) {
         when {
             ui.modalUrl != null -> ui = ui.copy(modalUrl = null, modalTitle = null)
             ui.nativeScreenName != null -> ui = ui.copy(nativeScreenName = null)
             isTablet && ui.detailUrl != null -> ui = ui.copy(detailUrl = null, detailTitle = null)
-            backStack.isNotEmpty() -> {
-                val prev = backStack.removeAt(backStack.lastIndex)
-                ui = ui.copy(primaryUrl = prev)
+            activeBackStack.isNotEmpty() -> {
+                val prev = activeBackStack.removeAt(activeBackStack.lastIndex)
+                tabUrls[activeTabId] = prev
             }
         }
     }
 
-    fun resolveTabUrl(path: String): String =
-        manifest.resolvedStartUrl().resolve(path).toString()
-
     MaterialTheme(colorScheme = KibannoDarkPalette) {
         NavigationSuiteScaffold(
             navigationSuiteItems = {
-                manifest.navigation.tabs.forEachIndexed { idx, tab ->
+                tabs.forEachIndexed { idx, tab ->
                     item(
                         selected = ui.activeTabIndex == idx && ui.nativeScreenName == null,
                         onClick = {
-                            backStack.clear()
-                            ui = ui.copy(
-                                activeTabIndex = idx,
-                                primaryUrl = resolveTabUrl(tab.path),
-                                detailUrl = null,
-                                modalUrl = null,
-                                nativeScreenName = null,
-                                title = tab.label,
-                            )
+                            if (ui.activeTabIndex == idx && ui.nativeScreenName == null) {
+                                // Tapping already-active tab pops to tab root or smoothly scrolls to top
+                                val stack = tabBackStacks[tab.id]
+                                val rootUrl = resolveTabUrl(tab.path)
+                                if (stack != null && stack.isNotEmpty()) {
+                                    stack.clear()
+                                    tabUrls[tab.id] = rootUrl
+                                    tabTitles[tab.id] = tab.label
+                                } else {
+                                    scrollToTopToken += 1
+                                }
+                            } else {
+                                // 0 ms instant switch to already-warm pooled WebView (zero reload!)
+                                ui = ui.copy(
+                                    activeTabIndex = idx,
+                                    detailUrl = null,
+                                    modalUrl = null,
+                                    nativeScreenName = null,
+                                    hasOfflineError = false,
+                                )
+                            }
                         },
                         icon = { Icon(iconForName(tab.icon), contentDescription = tab.label) },
                         label = { Text(tab.label) },
@@ -222,19 +276,19 @@ fun KibannoShellApp(
                 topBar = {
                     Column {
                         TopAppBar(
-                            title = { Text(ui.title, maxLines = 1) },
+                            title = { Text(activeTitle, maxLines = 1) },
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.surface,
                             ),
                             navigationIcon = {
-                                if (backStack.isNotEmpty() || ui.nativeScreenName != null) {
+                                if (activeBackStack.isNotEmpty() || ui.nativeScreenName != null) {
                                     IconButton(
                                         onClick = {
                                             if (ui.nativeScreenName != null) {
                                                 ui = ui.copy(nativeScreenName = null)
-                                            } else if (backStack.isNotEmpty()) {
-                                                val prev = backStack.removeAt(backStack.lastIndex)
-                                                ui = ui.copy(primaryUrl = prev)
+                                            } else if (activeBackStack.isNotEmpty()) {
+                                                val prev = activeBackStack.removeAt(activeBackStack.lastIndex)
+                                                tabUrls[activeTabId] = prev
                                             }
                                         },
                                     ) {
@@ -243,7 +297,7 @@ fun KibannoShellApp(
                                 }
                             },
                             actions = {
-                                IconButton(onClick = { reloadToken++ }) {
+                                IconButton(onClick = { bumpActiveReload() }) {
                                     Icon(Icons.Default.Refresh, contentDescription = "Reload")
                                 }
                             },
@@ -252,7 +306,7 @@ fun KibannoShellApp(
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(2.dp))
                         }
                         if (!isOnline) {
-                            OfflineBanner(onRetry = { reloadToken++ })
+                            OfflineBanner(onRetry = { bumpActiveReload() })
                         }
                     }
                 },
@@ -263,137 +317,112 @@ fun KibannoShellApp(
                         .padding(innerPadding)
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    when {
-                        ui.nativeScreenName != null -> {
-                            nativeScreens.Render(
-                                NativeScreenContext(
-                                    screenName = ui.nativeScreenName!!,
-                                    routeUrl = ui.primaryUrl,
-                                    origins = origins,
-                                    onNavigate = { target ->
-                                        ui = ui.copy(nativeScreenName = null, primaryUrl = target)
-                                    },
-                                    onClose = { ui = ui.copy(nativeScreenName = null) },
-                                ),
-                            )
-                        }
-
-                        ui.hasOfflineError -> {
-                            OfflineRecoveryCard(onRetry = {
-                                ui = ui.copy(hasOfflineError = false)
-                                reloadToken++
-                            })
-                        }
-
-                        isTablet && ui.detailUrl != null -> {
-                            // True Tablet Master-Detail Split View
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                Box(modifier = Modifier.weight(0.46f).fillMaxHeight()) {
-                                    KibannoWebView(
-                                        url = ui.primaryUrl,
-                                        formFactor = formFactor,
-                                        bridge = bridge,
-                                        origins = origins,
-                                        resolver = resolver,
-                                        vault = vault,
-                                        reloadToken = reloadToken,
-                                        onRouteIntercepted = { target, resolved ->
-                                            handleIntercept(
-                                                target = target,
-                                                presentation = resolved.presentation,
-                                                title = resolved.title,
-                                                nativeScreen = resolved.nativeScreen,
-                                                isTablet = true,
-                                                backStack = backStack,
-                                                current = ui,
-                                                onUpdate = { ui = it },
-                                            )
-                                        },
-                                        onTitleChanged = { ui = ui.copy(title = it) },
-                                        onLoadingChanged = { ui = ui.copy(isLoading = it) },
-                                        onOfflineError = { ui = ui.copy(hasOfflineError = it) },
-                                    )
-                                }
-                                VerticalDivider()
-                                Column(modifier = Modifier.weight(0.54f).fillMaxHeight()) {
-                                    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                        ) {
-                                            Text(
-                                                text = ui.detailTitle ?: "Detail",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                            )
-                                            IconButton(onClick = { ui = ui.copy(detailUrl = null) }) {
-                                                Icon(Icons.Default.Close, contentDescription = "Close Detail")
-                                            }
-                                        }
-                                    }
-                                    HorizontalDivider()
-                                    KibannoWebView(
-                                        url = ui.detailUrl!!,
-                                        formFactor = formFactor,
-                                        bridge = bridge,
-                                        origins = origins,
-                                        resolver = resolver,
-                                        vault = vault,
-                                        reloadToken = reloadToken,
-                                        onRouteIntercepted = { target, resolved ->
-                                            handleIntercept(
-                                                target = target,
-                                                presentation = resolved.presentation,
-                                                title = resolved.title,
-                                                nativeScreen = resolved.nativeScreen,
-                                                isTablet = true,
-                                                backStack = backStack,
-                                                current = ui,
-                                                onUpdate = { ui = it },
-                                            )
-                                        },
-                                        onTitleChanged = { ui = ui.copy(detailTitle = it) },
-                                        onLoadingChanged = {},
-                                        onOfflineError = {},
-                                    )
-                                }
-                            }
-                        }
-
-                        else -> {
+                    // Always keep the pooled WebView host composed so tab WebViews stay warm in memory!
+                    val showSplitDetail = isTablet && ui.detailUrl != null
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(if (showSplitDetail) 0.46f else 1f)
+                                .fillMaxHeight(),
+                        ) {
                             PullToRefreshBox(
                                 isRefreshing = ui.isLoading,
-                                onRefresh = { reloadToken++ },
+                                onRefresh = { bumpActiveReload() },
                                 modifier = Modifier.fillMaxSize(),
                             ) {
-                                KibannoWebView(
-                                    url = ui.primaryUrl,
+                                KibannoPooledWebViewHost(
+                                    activeTabId = activeTabId,
+                                    activeUrl = activeUrl,
+                                    activeReloadToken = activeReloadToken,
+                                    scrollToTopToken = scrollToTopToken,
                                     formFactor = formFactor,
                                     bridge = bridge,
                                     origins = origins,
                                     resolver = resolver,
                                     vault = vault,
-                                    reloadToken = reloadToken,
                                     onRouteIntercepted = { target, resolved ->
-                                        handleIntercept(
-                                            target = target,
-                                            presentation = resolved.presentation,
-                                            title = resolved.title,
-                                            nativeScreen = resolved.nativeScreen,
-                                            isTablet = isTablet,
-                                            backStack = backStack,
-                                            current = ui,
-                                            onUpdate = { ui = it },
-                                        )
+                                        navigateInActiveTab(target, resolved)
                                     },
-                                    onTitleChanged = { ui = ui.copy(title = it) },
-                                    onLoadingChanged = { ui = ui.copy(isLoading = it) },
-                                    onOfflineError = { ui = ui.copy(hasOfflineError = it) },
+                                    onTitleChanged = { tabId, title -> tabTitles[tabId] = title },
+                                    onLoadingChanged = { tabId, loading ->
+                                        if (tabId == activeTabId) ui = ui.copy(isLoading = loading)
+                                    },
+                                    onOfflineError = { tabId, offline ->
+                                        if (tabId == activeTabId) ui = ui.copy(hasOfflineError = offline)
+                                    },
                                 )
                             }
+                        }
+
+                        if (showSplitDetail) {
+                            VerticalDivider()
+                            Column(modifier = Modifier.weight(0.54f).fillMaxHeight()) {
+                                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = ui.detailTitle ?: "Detail",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        IconButton(onClick = { ui = ui.copy(detailUrl = null) }) {
+                                            Icon(Icons.Default.Close, contentDescription = "Close Detail")
+                                        }
+                                    }
+                                }
+                                HorizontalDivider()
+                                KibannoWebView(
+                                    url = ui.detailUrl!!,
+                                    formFactor = formFactor,
+                                    bridge = bridge,
+                                    origins = origins,
+                                    resolver = resolver,
+                                    vault = vault,
+                                    reloadToken = detailReloadToken,
+                                    onRouteIntercepted = { target, resolved ->
+                                        navigateInActiveTab(target, resolved)
+                                    },
+                                    onTitleChanged = { ui = ui.copy(detailTitle = it) },
+                                    onLoadingChanged = {},
+                                    onOfflineError = {},
+                                )
+                            }
+                        }
+                    }
+
+                    // Overlay pure-native escape hatch screen (without destroying pooled WebViews underneath!)
+                    if (ui.nativeScreenName != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            nativeScreens.Render(
+                                NativeScreenContext(
+                                    screenName = ui.nativeScreenName!!,
+                                    routeUrl = activeUrl,
+                                    origins = origins,
+                                    onNavigate = { target ->
+                                        ui = ui.copy(nativeScreenName = null)
+                                        tabUrls[activeTabId] = target
+                                    },
+                                    onClose = { ui = ui.copy(nativeScreenName = null) },
+                                ),
+                            )
+                        }
+                    } else if (ui.hasOfflineError) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.background,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            OfflineRecoveryCard(onRetry = {
+                                ui = ui.copy(hasOfflineError = false)
+                                bumpActiveReload()
+                            })
                         }
                     }
 
@@ -456,12 +485,14 @@ private fun handleIntercept(
     title: String?,
     nativeScreen: String?,
     isTablet: Boolean,
+    currentUrl: String,
     backStack: MutableList<String>,
     current: ShellUiState,
+    onPrimaryUrl: (String, String?) -> Unit,
     onUpdate: (ShellUiState) -> Unit,
 ): Boolean = when (presentation) {
     Presentation.NATIVE -> {
-        onUpdate(current.copy(nativeScreenName = nativeScreen ?: "NativeScreen", title = title ?: current.title))
+        onUpdate(current.copy(nativeScreenName = nativeScreen ?: "NativeScreen"))
         true
     }
     Presentation.SHEET, Presentation.MODAL -> {
@@ -473,22 +504,22 @@ private fun handleIntercept(
             onUpdate(current.copy(detailUrl = target, detailTitle = title))
             true
         } else {
-            backStack.add(current.primaryUrl)
-            onUpdate(current.copy(primaryUrl = target, title = title ?: current.title))
+            backStack.add(currentUrl)
+            onPrimaryUrl(target, title)
             true
         }
     }
     Presentation.PUSH -> {
-        if (target != current.primaryUrl) {
-            backStack.add(current.primaryUrl)
-            onUpdate(current.copy(primaryUrl = target, title = title ?: current.title))
+        if (target != currentUrl) {
+            backStack.add(currentUrl)
+            onPrimaryUrl(target, title)
             true
         } else {
             false
         }
     }
     Presentation.REPLACE -> {
-        onUpdate(current.copy(primaryUrl = target, title = title ?: current.title))
+        onPrimaryUrl(target, title)
         true
     }
     Presentation.WINDOW, Presentation.EXTERNAL -> false

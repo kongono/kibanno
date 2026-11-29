@@ -44,6 +44,11 @@
           "type": "string",
           "description": "Optional CSS color used during native splash & zero-flash transitions."
         },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional relative path to a square PNG icon (recommended 1024x1024) used by `kibanno sync` / `kibanno build` to generate Android, Apple, and Desktop icons."
+        },
         "color_scheme": {
           "type": "string",
           "enum": ["system", "light", "dark"],
@@ -72,6 +77,7 @@
           "keychain",
           "push",
           "share",
+          "clipboard",
           "qr",
           "device",
           "network",

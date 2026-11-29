@@ -1,16 +1,21 @@
 package dev.kibanno.shell
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import dev.kibanno.protocol.AssetVault
 import dev.kibanno.protocol.FormFactor
@@ -33,6 +38,15 @@ class MainActivity : FragmentActivity() {
     private var bridgeNavEvent by mutableStateOf<BridgeNavEvent?>(null)
     private var bridgeNavSeq = 0
     private var activeFormFactor: FormFactor = FormFactor.PHONE
+    private var pendingNotificationCallback: ((Boolean) -> Unit)? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val cb = pendingNotificationCallback
+        pendingNotificationCallback = null
+        cb?.invoke(granted)
+    }
 
     private lateinit var connectivityManager: ConnectivityManager
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -93,6 +107,23 @@ class MainActivity : FragmentActivity() {
                     runOnUiThread { dismissModalToken += 1 }
                 }
 
+                override fun requestNotificationPermission(onResult: (Boolean) -> Unit) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        onResult(true)
+                        return
+                    }
+                    val granted = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) {
+                        onResult(true)
+                    } else {
+                        pendingNotificationCallback = onResult
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+
                 override fun currentFormFactor(): FormFactor = activeFormFactor
                 override fun isOnline(): Boolean = isOnline
             },
@@ -131,6 +162,9 @@ class MainActivity : FragmentActivity() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun extractDeepLink(intent: Intent?): String? =
-        if (intent?.action == Intent.ACTION_VIEW) intent.dataString else null
+    private fun extractDeepLink(intent: Intent?): String? {
+        val pushUrl = intent?.getStringExtra("kibanno_url")?.takeIf { it.isNotBlank() }
+        if (pushUrl != null) return pushUrl
+        return if (intent?.action == Intent.ACTION_VIEW) intent.dataString else null
+    }
 }

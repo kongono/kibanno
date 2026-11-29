@@ -1,23 +1,23 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kibanno",
-  "version": "0.1.0",
-  "identifier": "dev.kibanno.shell",
+  "app": {
+    "security": {
+      "csp": "default-src 'self' kibanno-vault:; style-src 'self' kibanno-vault: 'unsafe-inline'; script-src 'self' kibanno-vault:"
+    },
+    "withGlobalTauri": false
+  },
   "build": {
     "frontendDist": "../frontend"
   },
-  "app": {
-    "withGlobalTauri": false,
-    "security": {
-      "csp": "default-src 'self' kibanno-vault:; style-src 'self' kibanno-vault: 'unsafe-inline'; script-src 'self' kibanno-vault:"
-    }
-  },
   "bundle": {
     "active": true,
-    "targets": "all",
     "icon": [
       "icons/32x32.png",
       "icons/icon.ico"
-    ]
-  }
+    ],
+    "targets": "all"
+  },
+  "identifier": "com.bidbylink.app",
+  "productName": "BidByLink",
+  "version": "1.0.0"
 }

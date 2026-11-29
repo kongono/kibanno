@@ -16,6 +16,7 @@ workspace = true
 
 [dependencies]
 clap.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "ico"] }
 kibanno-protocol = { path = "../kibanno-protocol" }
 serde.workspace = true
 serde_json.workspace = true

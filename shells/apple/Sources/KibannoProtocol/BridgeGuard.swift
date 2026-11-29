@@ -64,6 +64,11 @@ public enum JSONValue: Codable, Sendable, Equatable {
         if case .string(let s) = self { return s }
         return nil
     }
+
+    public var numberValue: Double? {
+        if case .number(let n) = self { return n }
+        return nil
+    }
 }
 
 public struct BridgeRequest: Codable, Sendable, Equatable {

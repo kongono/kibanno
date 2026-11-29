@@ -27,6 +27,7 @@
             "keychain",
             "push",
             "share",
+            "clipboard",
             "qr",
             "device",
             "network",

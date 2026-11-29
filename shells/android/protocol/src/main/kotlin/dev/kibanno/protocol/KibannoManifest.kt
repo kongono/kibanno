@@ -40,6 +40,8 @@ enum class Capability(val wireName: String, val allowedActions: Set<String>) {
     PUSH("push", setOf("request_permission", "get_token", "set_badge")),
     @SerialName("share")
     SHARE("share", setOf("open")),
+    @SerialName("clipboard")
+    CLIPBOARD("clipboard", setOf("write", "read")),
     @SerialName("qr")
     QR("qr", setOf("scan")),
     @SerialName("device")
@@ -94,6 +96,7 @@ data class AppConfig(
     @SerialName("start_url") val startUrl: String,
     @SerialName("theme_color") val themeColor: String? = null,
     @SerialName("background_color") val backgroundColor: String? = null,
+    val icon: String? = null,
     @SerialName("color_scheme") val colorScheme: ColorScheme = ColorScheme.SYSTEM,
 )
 

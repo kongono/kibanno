@@ -6,8 +6,10 @@
 - Website: https://kibanno.com/
 - Documentation: https://kibanno.com/docs
 - Any-Stack Guide: https://kibanno.com/docs#any-stack
+- Install CLI (macOS/Linux): `curl -fsSL https://kibanno.com/install.sh | sh`
+- Install CLI (Windows): `irm https://kibanno.com/install.ps1 | iex`
 - Standalone Bridge CDN (v1): https://kibanno.com/dist/v1/bridge.js
-- Immutable Bridge CDN (v1.0.0): https://kibanno.com/dist/v1.0.0/bridge.js (SHA-384: `sha384-Laca3RWotMKS+UNyMfSlZ3B48pno278EkJ/ApO3B+0UZCM1QT3XcR5GOA2irijJ7`)
+- Immutable Bridge CDN (v1.0.0): https://kibanno.com/dist/v1.0.0/bridge.js (SHA-384: `sha384-gYVMbNrYH+7WVrmTdUBW7Z0Ffbr0Mp8ynN6zhGNdR7L0hAJfILROMkO5EeGnH0C7`)
 - Dist Manifest: https://kibanno.com/dist/manifest.json
 - Repository: https://github.com/kongono/kibanno
 - Kongono Framework: https://kongono.com/

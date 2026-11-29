@@ -6,6 +6,7 @@ use kibanno_protocol::{
 };
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, Webview, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
@@ -51,6 +52,7 @@ pub fn kibanno_bridge(
         Capability::DesktopTray => handle_desktop_tray(&app, &request),
         Capability::Keychain => handle_keychain(&state, &request),
         Capability::Share => handle_share(&app, &request),
+        Capability::Clipboard => handle_clipboard(&app, &request),
         Capability::Biometrics | Capability::Push | Capability::Qr => BridgeResponse::err(
             request.id,
             BridgeErrorCode::Unavailable,
@@ -290,6 +292,44 @@ fn handle_share(app: &AppHandle, req: &BridgeRequest) -> BridgeResponse {
     }
     let _ = app.opener().open_url(parsed.as_str(), None::<&str>);
     BridgeResponse::ok(req.id.clone(), json!({ "shared": true }))
+}
+
+fn handle_clipboard(app: &AppHandle, req: &BridgeRequest) -> BridgeResponse {
+    match req.action.as_str() {
+        "write" => {
+            let Some(text) = payload_str(&req.payload, "text") else {
+                return BridgeResponse::err(
+                    req.id.clone(),
+                    BridgeErrorCode::InvalidPayload,
+                    "missing 'text'",
+                );
+            };
+            if text.len() > 65_536 {
+                return BridgeResponse::err(
+                    req.id.clone(),
+                    BridgeErrorCode::InvalidPayload,
+                    "clipboard payload exceeds 64 KiB limit",
+                );
+            }
+            match app.clipboard().write_text(text) {
+                Ok(()) => BridgeResponse::ok(req.id.clone(), json!({ "copied": true })),
+                Err(_) => BridgeResponse::err(
+                    req.id.clone(),
+                    BridgeErrorCode::InternalError,
+                    "failed to write system clipboard",
+                ),
+            }
+        }
+        "read" => match app.clipboard().read_text() {
+            Ok(text) => BridgeResponse::ok(req.id.clone(), json!({ "text": text })),
+            Err(_) => BridgeResponse::ok(req.id.clone(), json!({ "text": "" })),
+        },
+        _ => BridgeResponse::err(
+            req.id.clone(),
+            BridgeErrorCode::UnknownAction,
+            "unknown clipboard action",
+        ),
+    }
 }
 
 fn resolve_pinned_target(state: &ShellState, raw: &str) -> Result<Url, String> {

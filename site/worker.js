@@ -50,9 +50,9 @@ export default {
       }
     } else if (url.pathname.startsWith("/assets/")) {
       extra["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400";
-    } else if (url.pathname === "/llms.txt" || url.pathname === "/robots.txt") {
+    } else if (url.pathname === "/llms.txt" || url.pathname === "/robots.txt" || url.pathname === "/install.sh" || url.pathname === "/install.ps1") {
       extra["Content-Type"] = "text/plain; charset=utf-8";
-      extra["Cache-Control"] = "public, max-age=3600";
+      extra["Cache-Control"] = "public, max-age=300";
     } else if (url.pathname === "/sitemap.xml") {
       extra["Content-Type"] = "application/xml; charset=utf-8";
       extra["Cache-Control"] = "public, max-age=3600";

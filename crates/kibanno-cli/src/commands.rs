@@ -12,7 +12,8 @@ use serde::Serialize;
 use serde_json::json;
 use url::Url;
 
-use crate::BuildTarget;
+use crate::sync::{sync_android_shell, sync_apple_shell, sync_desktop_shell};
+use crate::{BuildTarget, SyncTarget};
 
 #[derive(Debug, Serialize)]
 struct CheckReport {
@@ -102,6 +103,7 @@ fn build_default_manifest(
             start_url,
             theme_color: Some("#4f46e5".to_owned()),
             background_color: Some("#0b1020".to_owned()),
+            icon: None,
             color_scheme: ColorScheme::System,
         },
         origins: vec![origin],
@@ -458,6 +460,43 @@ fn prove_adaptive_routing(
     Ok(())
 }
 
+pub fn cmd_sync(
+    manifest_path: &Path,
+    target: SyncTarget,
+    shell_dir: Option<&Path>,
+) -> Result<ExitCode, String> {
+    let abs_manifest = canonicalize_clean(manifest_path)?;
+    let manifest = load_manifest(&abs_manifest)?;
+
+    match target {
+        SyncTarget::All => {
+            if let Ok(dir) = resolve_desktop_shell_dir(&abs_manifest, None) {
+                sync_desktop_shell(&abs_manifest, &manifest, &dir)?;
+            }
+            if let Ok(dir) = resolve_android_shell_dir(&abs_manifest, None) {
+                sync_android_shell(&abs_manifest, &manifest, &dir)?;
+            }
+            if let Ok(dir) = resolve_apple_shell_dir(&abs_manifest, None) {
+                sync_apple_shell(&abs_manifest, &manifest, &dir)?;
+            }
+        }
+        SyncTarget::Desktop => {
+            let dir = resolve_desktop_shell_dir(&abs_manifest, shell_dir)?;
+            sync_desktop_shell(&abs_manifest, &manifest, &dir)?;
+        }
+        SyncTarget::Android => {
+            let dir = resolve_android_shell_dir(&abs_manifest, shell_dir)?;
+            sync_android_shell(&abs_manifest, &manifest, &dir)?;
+        }
+        SyncTarget::Ios => {
+            let dir = resolve_apple_shell_dir(&abs_manifest, shell_dir)?;
+            sync_apple_shell(&abs_manifest, &manifest, &dir)?;
+        }
+    }
+
+    Ok(ExitCode::SUCCESS)
+}
+
 pub fn cmd_dev(
     manifest_path: &Path,
     target: BuildTarget,
@@ -469,6 +508,7 @@ pub fn cmd_dev(
     match target {
         BuildTarget::Desktop => {
             let tauri_dir = resolve_desktop_shell_dir(&abs_manifest, shell_dir)?;
+            sync_desktop_shell(&abs_manifest, &manifest, &tauri_dir)?;
             println!(
                 "Launching Kibanno Desktop dev shell (manifest: {})...",
                 abs_manifest.display()
@@ -488,7 +528,7 @@ pub fn cmd_dev(
         }
         BuildTarget::Android => {
             let android_dir = resolve_android_shell_dir(&abs_manifest, shell_dir)?;
-            sync_android_assets(&abs_manifest, &manifest, &android_dir)?;
+            sync_android_shell(&abs_manifest, &manifest, &android_dir)?;
             println!(
                 "Building Kibanno Android debug APK for '{}' ({})...",
                 manifest.app.name, manifest.app.id
@@ -497,7 +537,7 @@ pub fn cmd_dev(
         }
         BuildTarget::Ios => {
             let apple_dir = resolve_apple_shell_dir(&abs_manifest, shell_dir)?;
-            sync_apple_assets(&abs_manifest, &manifest, &apple_dir)?;
+            sync_apple_shell(&abs_manifest, &manifest, &apple_dir)?;
             run_apple_build(&apple_dir, false)
         }
     }
@@ -507,6 +547,7 @@ pub fn cmd_build(
     manifest_path: &Path,
     target: BuildTarget,
     shell_dir: Option<&Path>,
+    aab: bool,
 ) -> Result<ExitCode, String> {
     let abs_manifest = canonicalize_clean(manifest_path)?;
     let manifest = load_manifest(&abs_manifest)?;
@@ -517,6 +558,7 @@ pub fn cmd_build(
     match target {
         BuildTarget::Desktop => {
             let tauri_dir = resolve_desktop_shell_dir(&abs_manifest, shell_dir)?;
+            sync_desktop_shell(&abs_manifest, &manifest, &tauri_dir)?;
             println!(
                 "Building Kibanno Desktop release binary for '{}' ({})...",
                 manifest.app.name, manifest.app.id
@@ -535,16 +577,18 @@ pub fn cmd_build(
         }
         BuildTarget::Android => {
             let android_dir = resolve_android_shell_dir(&abs_manifest, shell_dir)?;
-            sync_android_assets(&abs_manifest, &manifest, &android_dir)?;
+            sync_android_shell(&abs_manifest, &manifest, &android_dir)?;
+            let task = if aab { ":app:bundleRelease" } else { ":app:assembleRelease" };
+            let kind = if aab { "Play Store AAB" } else { "release APK" };
             println!(
-                "Building Kibanno Android release APK for '{}' ({})...",
+                "Building Kibanno Android {kind} for '{}' ({})...",
                 manifest.app.name, manifest.app.id
             );
-            run_gradle(&android_dir, &[":protocol:test", ":app:lintDebug", ":app:assembleRelease"])
+            run_gradle(&android_dir, &[":protocol:test", ":app:lintDebug", task])
         }
         BuildTarget::Ios => {
             let apple_dir = resolve_apple_shell_dir(&abs_manifest, shell_dir)?;
-            sync_apple_assets(&abs_manifest, &manifest, &apple_dir)?;
+            sync_apple_shell(&abs_manifest, &manifest, &apple_dir)?;
             run_apple_build(&apple_dir, true)
         }
     }
@@ -642,34 +686,6 @@ fn resolve_android_shell_dir(
     Err("unable to locate shells/android (pass --shell-dir)".to_owned())
 }
 
-fn sync_android_assets(
-    manifest_path: &Path,
-    manifest: &KibannoManifest,
-    android_dir: &Path,
-) -> Result<(), String> {
-    let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
-    let _ = AssetVault::load_from_dir(&manifest.vault, base_dir)
-        .map_err(|e| format!("vault SHA-384 check failed: {e}"))?;
-
-    let assets_dir = android_dir.join("app").join("src").join("main").join("assets");
-    std::fs::create_dir_all(&assets_dir)
-        .map_err(|e| format!("failed to prepare Android assets dir: {e}"))?;
-    std::fs::copy(manifest_path, assets_dir.join("kibanno.json"))
-        .map_err(|e| format!("failed to sync kibanno.json into Android assets: {e}"))?;
-
-    for asset in &manifest.vault.assets {
-        let src = base_dir.join(&asset.local_file);
-        let dst = assets_dir.join(&asset.local_file);
-        if let Some(parent) = dst.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("failed to create '{}': {e}", parent.display()))?;
-        }
-        std::fs::copy(&src, &dst)
-            .map_err(|e| format!("failed to copy vault asset '{}': {e}", asset.local_file))?;
-    }
-    Ok(())
-}
-
 fn run_gradle(android_dir: &Path, tasks: &[&str]) -> Result<ExitCode, String> {
     let wrapper = if cfg!(windows) {
         android_dir.join("gradlew.bat")
@@ -744,35 +760,6 @@ fn resolve_apple_shell_dir(
     }
 
     Err("unable to locate shells/apple (pass --shell-dir)".to_owned())
-}
-
-fn sync_apple_assets(
-    manifest_path: &Path,
-    manifest: &KibannoManifest,
-    apple_dir: &Path,
-) -> Result<(), String> {
-    let base_dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
-    let _ = AssetVault::load_from_dir(&manifest.vault, base_dir)
-        .map_err(|e| format!("vault SHA-384 check failed: {e}"))?;
-
-    let resources_dir = apple_dir.join("App").join("Resources");
-    std::fs::create_dir_all(&resources_dir)
-        .map_err(|e| format!("failed to prepare Apple Resources dir: {e}"))?;
-    std::fs::copy(manifest_path, resources_dir.join("kibanno.json"))
-        .map_err(|e| format!("failed to sync kibanno.json into Apple Resources: {e}"))?;
-
-    for asset in &manifest.vault.assets {
-        let src = base_dir.join(&asset.local_file);
-        let dst = resources_dir.join(&asset.local_file);
-        if let Some(parent) = dst.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("failed to create '{}': {e}", parent.display()))?;
-        }
-        std::fs::copy(&src, &dst)
-            .map_err(|e| format!("failed to copy vault asset '{}': {e}", asset.local_file))?;
-    }
-    println!("Synced manifest & {} SHA-384 vault asset(s) -> {}", manifest.vault.assets.len(), resources_dir.display());
-    Ok(())
 }
 
 fn run_apple_build(apple_dir: &Path, release: bool) -> Result<ExitCode, String> {

@@ -39,6 +39,8 @@ pub enum Capability {
     Push,
     #[serde(rename = "share")]
     Share,
+    #[serde(rename = "clipboard")]
+    Clipboard,
     #[serde(rename = "qr")]
     Qr,
     #[serde(rename = "device")]
@@ -64,6 +66,7 @@ impl Capability {
             Self::Keychain => &["get", "set", "delete"],
             Self::Push => &["request_permission", "get_token", "set_badge"],
             Self::Share => &["open"],
+            Self::Clipboard => &["write", "read"],
             Self::Qr => &["scan"],
             Self::Device => &["info"],
             Self::Network => &["status"],
@@ -81,6 +84,7 @@ impl Capability {
             Self::Keychain => "keychain",
             Self::Push => "push",
             Self::Share => "share",
+            Self::Clipboard => "clipboard",
             Self::Qr => "qr",
             Self::Device => "device",
             Self::Network => "network",
@@ -174,6 +178,8 @@ pub struct AppConfig {
     pub theme_color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     #[serde(default)]
     pub color_scheme: ColorScheme,
 }

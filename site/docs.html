@@ -55,24 +55,31 @@
     <article class="kb-docs-article">
       <section class="kb-doc-block" id="quickstart">
         <span class="z-badge z-badge-primary">Kibanno Protocol v1</span>
-        <h2>Quickstart &amp; CLI Reference</h2>
-        <p>Clone <a href="https://github.com/kongono/kibanno" target="_blank" rel="noopener">github.com/kongono/kibanno</a> and run the single-binary Rust <code>kibanno</code> CLI to scaffold, validate, prove, and launch native Desktop, Android, and Apple shells.</p>
-<pre class="kb-pre"><code># 1. Scaffold a Protocol v1 manifest for your existing app
-cargo run -p kibanno-cli -- init --url https://yourapp.com/
+        <h2>Quickstart &amp; 1-Line CLI Install</h2>
+        <p>Install the standalone prebuilt <code>kibanno</code> CLI (verified via SHA-256 checksums, zero Rust toolchain required), then scaffold, zero-config sync icons/branding, prove, and launch native Desktop, Android, and Apple shells:</p>
+<pre class="kb-pre"><code># Install prebuilt Kibanno CLI (macOS / Linux)
+curl -fsSL https://kibanno.com/install.sh | sh
+
+# Install prebuilt Kibanno CLI (Windows PowerShell)
+irm https://kibanno.com/install.ps1 | iex
+
+# 1. Scaffold a Protocol v1 manifest for your existing app
+kibanno init --url https://yourapp.com/
 
 # 2. Generate SHA-384 entries for assets bundled in the 0 ms Vault
-cargo run -p kibanno-cli -- vault-hash --url-path /assets/zokeibi.min.css public/assets/zokeibi.min.css
+kibanno vault-hash --url-path /assets/zokeibi.min.css public/assets/zokeibi.min.css
 
-# 3. Verify toolchains, SHA-384 vault digests, and live CSP headers
-cargo run -p kibanno-cli -- doctor --manifest kibanno.json --live
+# 3. Zero-config sync branding, bundle IDs, icons &amp; deep links across all shells
+kibanno sync --manifest kibanno.json --target all
 
-# 4. Run automated security &amp; adaptive routing proofs
-cargo run -p kibanno-cli -- prove --manifest kibanno.json --live
+# 4. Run automated security, SHA-384 vault &amp; live CSP proofs
+kibanno doctor --manifest kibanno.json --live
+kibanno prove  --manifest kibanno.json --live
 
-# 5. Launch or build native shells
-cargo run -p kibanno-cli -- dev --target desktop --manifest kibanno.json
-cargo run -p kibanno-cli -- dev --target android --manifest kibanno.json
-cargo run -p kibanno-cli -- dev --target ios     --manifest kibanno.json</code></pre>
+# 5. Launch or build native shells (including Play Store .aab bundles)
+kibanno dev   --target desktop --manifest kibanno.json
+kibanno dev   --target android --manifest kibanno.json
+kibanno build --target android --aab --manifest kibanno.json</code></pre>
       </section>
 
       <section class="kb-doc-block" id="any-stack">
@@ -84,7 +91,7 @@ cargo run -p kibanno-cli -- dev --target ios     --manifest kibanno.json</code><
         <p>Use our edge CDN for quick prototyping, or download <code>bridge.js</code> into your public assets and stamp it into your 0 ms SHA-384 Asset Vault for strict <code>script-src 'self'</code>:</p>
 <pre class="kb-pre"><code>&lt;!-- Option A: Direct CDN with SHA-384 Subresource Integrity --&gt;
 &lt;script src="https://kibanno.com/dist/v1.0.0/bridge.js"
-        integrity="sha384-Laca3RWotMKS+UNyMfSlZ3B48pno278EkJ/ApO3B+0UZCM1QT3XcR5GOA2irijJ7"
+        integrity="sha384-gYVMbNrYH+7WVrmTdUBW7Z0Ffbr0Mp8ynN6zhGNdR7L0hAJfILROMkO5EeGnH0C7"
         crossorigin="anonymous" defer&gt;&lt;/script&gt;
 
 # Option B: Self-host (recommended for strict CSP script-src 'self' + 0 ms Asset Vault)

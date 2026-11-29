@@ -1,4 +1,5 @@
 mod commands;
+mod sync;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -18,6 +19,14 @@ struct Cli {
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 enum BuildTarget {
+    Desktop,
+    Android,
+    Ios,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum SyncTarget {
+    All,
     Desktop,
     Android,
     Ios,
@@ -64,6 +73,15 @@ enum Command {
         #[arg(long)]
         content_type: Option<String>,
     },
+    /// Zero-config sync of branding, bundle IDs, icons, deep links & SHA-384 vault assets into native shells.
+    Sync {
+        #[arg(long, default_value = "kibanno.json")]
+        manifest: PathBuf,
+        #[arg(long, value_enum, default_value_t = SyncTarget::All)]
+        target: SyncTarget,
+        #[arg(long)]
+        shell_dir: Option<PathBuf>,
+    },
     /// Launch a Kibanno native shell in development mode against your manifest.
     Dev {
         #[arg(long, default_value = "kibanno.json")]
@@ -73,7 +91,7 @@ enum Command {
         #[arg(long)]
         shell_dir: Option<PathBuf>,
     },
-    /// Build a verified release artifact for Desktop (Tauri v2), Android, or iOS.
+    /// Build a verified release artifact for Desktop (Tauri v2), Android (APK or Play Store AAB), or iOS.
     Build {
         #[arg(long, default_value = "kibanno.json")]
         manifest: PathBuf,
@@ -81,6 +99,9 @@ enum Command {
         target: BuildTarget,
         #[arg(long)]
         shell_dir: Option<PathBuf>,
+        /// Build an Android App Bundle (.aab) for Google Play instead of an APK.
+        #[arg(long)]
+        aab: bool,
     },
 }
 
@@ -109,6 +130,11 @@ fn main() -> ExitCode {
             url_path,
             content_type,
         } => commands::cmd_vault_hash(&file, url_path.as_deref(), content_type.as_deref()),
+        Command::Sync {
+            manifest,
+            target,
+            shell_dir,
+        } => commands::cmd_sync(&manifest, target, shell_dir.as_deref()),
         Command::Dev {
             manifest,
             target,
@@ -118,7 +144,8 @@ fn main() -> ExitCode {
             manifest,
             target,
             shell_dir,
-        } => commands::cmd_build(&manifest, target, shell_dir.as_deref()),
+            aab,
+        } => commands::cmd_build(&manifest, target, shell_dir.as_deref(), aab),
     };
 
     match result {
